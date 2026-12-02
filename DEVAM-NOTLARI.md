@@ -10,6 +10,8 @@ Yeni bir sohbette bu dosyayı Claude'a gösterin; önceki konuşmaları hatırla
   - Diyarbakır ve Kahramanmaraş restoranları (src/data/extraCities.ts)
   - 33 yeni fotoğraf, lisansları IMAGE_CREDITS.md'de
 
+- Logo yaprağı kaldırıldı (Aralık 2026): uygulama ikonları, açılış ekranları, mağaza ikonu (brand/playstore_icon_512.png) ve öne çıkan grafik (brand/feature_graphic_1024x500.png) yenilendi. Kodda sürüm kodu 11, sürüm adı 1.4.0.
+
 ## Sıradaki adımlar
 1. Sürüm 7 incelemesi bitince: `npm run build` → `npx cap sync android` → Android Studio'da Generate Signed Bundle
    (keystore: C:\Users\mstfg\OneDrive\Desktop\sweepeat-key.jks, alias: key0; şifre Android Studio'da kayıtlı).
