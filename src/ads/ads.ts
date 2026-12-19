@@ -5,9 +5,10 @@
 // (GitHub Pages, the QR code at the stand) never shows ads: the native ad plugin
 // does not work in a browser.
 //
-// Until Kaydırak's own AdMob IDs are filled in below, Google's test ads are shown
-// (a "Test Ad" label, no money is earned). Fill in NATIVE_AD_UNIT_ID_ANDROID and
-// the application ID in android/app/src/main/res/values/strings.xml to earn.
+// Android uses Kaydırak's real AdMob IDs (the app ID is in
+// android/app/src/main/res/values/strings.xml). iOS has no ad unit yet, so it shows
+// Google's test ads. Never tap your own real ads: register your phone as a test
+// device in AdMob (Settings > Test devices) before trying the app.
 // ==========================================
 import { Capacitor } from "@capacitor/core";
 
@@ -16,7 +17,7 @@ export const AD_EVERY = 8;
 
 // AdMob > Apps > Kaydırak > Ad units > Native advanced: "ca-app-pub-XXXXXXXX/YYYYYYYY".
 // Empty = Google's test ad unit.
-export const NATIVE_AD_UNIT_ID_ANDROID = "";
+export const NATIVE_AD_UNIT_ID_ANDROID = "ca-app-pub-6638576001334957/8885497960";
 export const NATIVE_AD_UNIT_ID_IOS = "";
 
 export const AD_FEED_ID = "kaydirak-swipe";
