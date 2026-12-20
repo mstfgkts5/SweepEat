@@ -1,6 +1,6 @@
 // ==========================================
 // Kaydırak accounts (Supabase): e-mail + password and Google sign-in, optional.
-// Signed-in users get their mode, language, city, recent picks and zero-waste stats on
+// Signed-in users get their mode, language, city, and recent picks on
 // any phone. Guests keep using the app exactly as before.
 //
 // The URL and publishable key below are public by design (they ship inside every app);
@@ -142,7 +142,6 @@ export interface SyncedState {
   language?: "tr" | "en" | null;
   city?: string | null;
   recent_selections?: string[];
-  impact?: Record<string, unknown>;
 }
 
 export const loadRemoteState = async (userId: string): Promise<SyncedState | null> => {

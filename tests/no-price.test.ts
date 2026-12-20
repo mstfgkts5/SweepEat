@@ -7,13 +7,13 @@ test("no insight text shows a price", async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
   try {
     const food = await server.ssrLoadModule("/src/data/allFood.ts");
-    const eco = await server.ssrLoadModule("/src/data/sustainability.ts");
-    const modes = ["everyday", "fit", "vegan", "tourist", "zero_waste"];
+    const insights = await server.ssrLoadModule("/src/data/insights.ts");
+    const modes = ["everyday", "fit", "vegan", "tourist"];
     const bad: string[] = [];
     for (const item of food.allFoodItems) {
       for (const mode of modes) {
         for (const lang of ["tr", "en"]) {
-          const text: string = eco.getPersonaInsight(item, mode, lang);
+          const text: string = insights.getPersonaInsight(item, mode, lang);
           if (/₺|\d\s?TL\b/.test(text) || text.length < 10) bad.push(`${item.nameTr} / ${mode} / ${lang}: ${text}`);
         }
       }

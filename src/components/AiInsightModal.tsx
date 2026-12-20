@@ -1,8 +1,8 @@
 import React from "react";
-import { X, Dumbbell, Utensils, Sparkles, Leaf, Landmark, Recycle } from "lucide-react";
+import { X, Dumbbell, Utensils, Sparkles, Leaf, Landmark } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
-import { estimateCarbon, getPersonaInsight, CARBON_GRADE_COLORS, ecoText } from "../data/sustainability";
+import { getPersonaInsight } from "../data/insights";
 
 interface AiInsightModalProps {
   item: MenuItem;
@@ -10,7 +10,6 @@ interface AiInsightModalProps {
   activePersona: Persona;
   onChangePersona: (persona: Persona) => void;
   language: "tr" | "en";
-  showCarbon?: boolean;
 }
 
 export const AiInsightModal: React.FC<AiInsightModalProps> = ({
@@ -18,12 +17,9 @@ export const AiInsightModal: React.FC<AiInsightModalProps> = ({
   onClose,
   activePersona,
   onChangePersona,
-  language,
-  showCarbon = false
+  language
 }) => {
   const t = translations[language];
-  const eco = ecoText[language];
-  const carbon = estimateCarbon(item);
 
   const getPersonaLabel = (key: string) => {
     if (language === "tr") {
@@ -36,8 +32,6 @@ export const AiInsightModal: React.FC<AiInsightModalProps> = ({
           return "Vegan";
         case "tourist":
           return "Turist / Yerel";
-        case "zero_waste":
-          return "Sıfır Atık";
         default:
           return "";
       }
@@ -51,8 +45,6 @@ export const AiInsightModal: React.FC<AiInsightModalProps> = ({
           return "Vegan";
         case "tourist":
           return "Tourist / Local";
-        case "zero_waste":
-          return "Zero Waste";
         default:
           return "";
       }
@@ -69,8 +61,6 @@ export const AiInsightModal: React.FC<AiInsightModalProps> = ({
         return <Leaf size={18} />;
       case "tourist":
         return <Landmark size={18} />;
-      case "zero_waste":
-        return <Recycle size={18} />;
       default:
         return null;
     }
@@ -140,12 +130,6 @@ export const AiInsightModal: React.FC<AiInsightModalProps> = ({
               <span className="macro-label">{t.insightFat}</span>
             </div>
           </div>
-          {showCarbon && (
-            <div className="carbon-row">
-              <span className="carbon-grade-chip" style={{ backgroundColor: CARBON_GRADE_COLORS[carbon.grade] }}>{carbon.grade}</span>
-              <span>{eco.carbonLabel}: <strong>{carbon.kg} kg CO₂e</strong></span>
-            </div>
-          )}
           <div style={{ fontSize: "10px", color: "var(--text-light)", textAlign: "center", marginTop: "12px", fontStyle: "italic" }}>
             {language === "tr"
               ? "*Standart yerel tarif hazırlama standartlarına göre tahmin edilmiştir."
