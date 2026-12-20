@@ -5,6 +5,7 @@
 // end date so the gift also works offline.
 // ==========================================
 import { supabase } from "../account/account";
+import { deviceHash, syncClock } from "./trial";
 
 export const GIFT_PEOPLE = 100;
 
@@ -15,10 +16,10 @@ export interface PlusGift {
 
 const GIFT_KEY = "kaydirak_plus_gift_v1";
 
-export const giftActive = (gift: PlusGift | null, now: number = Date.now()): boolean =>
+export const giftActive = (gift: PlusGift | null, now: number): boolean =>
   gift !== null && Date.parse(gift.endsAt) > now;
 
-export const giftEndText = (gift: PlusGift, language: "tr" | "en"): string =>
+export const giftEndText = (gift: { endsAt: string }, language: "tr" | "en"): string =>
   new Date(gift.endsAt).toLocaleDateString(language === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 // The server's answer as a gift, or null when this account has none.
@@ -46,10 +47,12 @@ export const saveGift = (gift: PlusGift | null) => {
   }
 };
 
-// Takes the gift if a place is left, or returns the one this account already has.
+// Takes the gift if a place is left, or returns the one this account already has. With the phone's
+// hash the server starts the month when the phone's free first week ends.
 export const claimGift = async (userId: string): Promise<PlusGift | null> => {
-  const { data, error } = await supabase.rpc("claim_plus_gift");
+  const { data, error } = await supabase.rpc("claim_plus_gift", { p_device: await deviceHash() });
   if (error) throw error;
+  syncClock(data);
   return giftFromAnswer(data, userId);
 };
 

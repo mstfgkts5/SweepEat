@@ -23,6 +23,7 @@ import { getPersonaInsight } from "./data/insights";
 import { prepareAds } from "./ads/ads";
 import { checkPlus, loadSavedPlus } from "./plus/plus";
 import { claimGift, giftActive, giftPlacesLeft, loadSavedGift, saveGift, type PlusGift } from "./plus/gift";
+import { appNow, askTrial, loadSavedTrial, loadShownNotes, saveShownNotes, trialActive, trialDaysLeft, trialNote, type PlusTrial, type TrialNote } from "./plus/trial";
 import PlusSheet from "./components/PlusSheet";
 import SplashIntro, { SPLASH_LEAVE_MS, SPLASH_SHOW_MS } from "./components/SplashIntro";
 import GroupScreen from "./components/GroupScreen";
@@ -107,20 +108,45 @@ export default function App() {
 
   // Selected item for AI Modal
   const [selectedInsightItem, setSelectedInsightItem] = useState<MenuItem | null>(null);
-  // Kaydırak Plus: bought on Google Play (remembered state first, then Play's answer), or the
-  // free month of the "first 100 people" campaign, which belongs to the account.
+  // Kaydırak Plus: bought on Google Play (remembered state first, then Play's answer), the free
+  // first week of this phone, or the free month of the "first 100 people" campaign (per account).
   const [boughtPlus, setBoughtPlus] = useState(loadSavedPlus);
   const [gift, setGift] = useState<PlusGift | null>(loadSavedGift);
   const [giftLeft, setGiftLeft] = useState(0);
   const [giftToast, setGiftToast] = useState(false);
-  const isPlus = boughtPlus || giftActive(gift);
+  const [trial, setTrial] = useState<PlusTrial | null>(loadSavedTrial);
+  const [shownNotes, setShownNotes] = useState<TrialNote[]>(loadShownNotes);
+  // The app's own time (see plus/trial.ts), moved on every minute so free periods end on time.
+  const [now, setNow] = useState(appNow);
+  // Goes up each time the app comes back to the screen: Plus is then checked again.
+  const [visit, setVisit] = useState(0);
+  const hasGift = giftActive(gift, now);
+  const hasTrial = trialActive(trial, now);
+  const isPlus = boughtPlus || hasGift || hasTrial;
+  useEffect(() => {
+    const timer = setInterval(() => setNow(appNow()), 60_000);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      setNow(appNow());
+      setVisit((v) => v + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
   const [showPlus, setShowPlus] = useState(false);
   useEffect(() => {
     checkPlus().then((on) => {
       if (on !== null) setBoughtPlus(on);
     });
+    askTrial().then((tr) => {
+      setTrial(tr);
+      setNow(appNow());
+    });
     giftPlacesLeft().then(setGiftLeft, () => undefined);
-  }, []);
+  }, [visit]);
 
   // Account (optional): Supabase session, the login screen, and settings synced to the account.
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -173,10 +199,13 @@ export default function App() {
     if (!authUser) return;
     const userId = authUser.id;
     let cancelled = false;
-    claimGift(userId)
+    // The trial first: the gift month is added after this phone's free week.
+    askTrial()
+      .then(() => claimGift(userId))
       .then((g) => {
         if (cancelled) return;
-        if (giftActive(g) && loadSavedGift()?.userId !== userId) setGiftToast(true);
+        setNow(appNow());
+        if (giftActive(g, appNow()) && loadSavedGift()?.userId !== userId) setGiftToast(true);
         setGift(g);
         saveGift(g);
       })
@@ -188,7 +217,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authUser?.id]);
+  }, [authUser?.id, visit]);
 
   // On sign-in: take the account's mode, language and recent picks.
   useEffect(() => {
@@ -289,13 +318,31 @@ export default function App() {
     const timer = setTimeout(() => setCityToast(null), 3000);
     return () => clearTimeout(timer);
   }, [cityToast, showSplash]);
-  // The "gift received" note waits for the meal question, then stays 6 s.
-  const showGiftToast = giftToast && !showSplash && !showOnboarding && meal !== null;
+  // Plus notes (gift received; free week started, last day, ended) wait for the meal question,
+  // then stay 6 s. Trial notes are left out for someone who has Plus another way.
+  const plusNote: TrialNote | "gift" | null = giftToast
+    ? "gift"
+    : boughtPlus || hasGift ? null : trialNote(trial, now, shownNotes);
+  const visibleNote = !showSplash && !showOnboarding && !authScreen && meal !== null ? plusNote : null;
   useEffect(() => {
-    if (!showGiftToast) return;
-    const timer = setTimeout(() => setGiftToast(false), 6000);
+    if (!visibleNote) return;
+    const timer = setTimeout(() => {
+      if (visibleNote === "gift") setGiftToast(false);
+      else
+        setShownNotes((cur) => {
+          const next = [...cur, visibleNote];
+          saveShownNotes(next);
+          return next;
+        });
+    }, 6000);
     return () => clearTimeout(timer);
-  }, [showGiftToast]);
+  }, [visibleNote]);
+  const plusNoteText = {
+    gift: language === "tr" ? "1 aylık Kaydırak Plus hediyen açıldı!" : "Your free month of Kaydırak Plus is on!",
+    start: language === "tr" ? `İlk ${trial?.days ?? 7} gün Kaydırak Plus bizden!` : `Your first ${trial?.days ?? 7} days of Kaydırak Plus are on us!`,
+    last: language === "tr" ? "Ücretsiz Plus denemenin son günü" : "Last day of your free Plus trial",
+    ended: language === "tr" ? "Plus denemen bitti. Planlar Profil'de." : "Your Plus trial ended. Plans are in Profile."
+  };
   const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
 
   // Animated splash: shows for SPLASH_SHOW_MS (a tap ends it early), then slides away.
@@ -520,7 +567,8 @@ export default function App() {
             onShowGuide={() => setShowOnboarding(true)}
             isPlus={isPlus}
             onOpenPlus={() => setShowPlus(true)}
-            giftOffer={!isPlus && !authUser && giftLeft > 0}
+            giftOffer={!boughtPlus && !hasGift && !authUser && giftLeft > 0}
+            trialDaysLeft={!boughtPlus && !hasGift && hasTrial && trial ? trialDaysLeft(trial, now) : null}
             account={authUser ? { name: displayNameOf(authUser), email: authUser.email ?? "" } : null}
             onSignIn={() => setAuthScreen({ mode: "signin", firstRun: false })}
             onSignUp={() => setAuthScreen({ mode: "signup", firstRun: false })}
@@ -562,14 +610,14 @@ export default function App() {
 
         {!showSplash && showOnboarding && !signupOfferPending && <Onboarding language={language} onDone={finishOnboarding} />}
 
-        {showGiftToast && (
+        {visibleNote && (
           <div className="city-toast gift-toast" role="status">
             <Gift size={16} />
-            <span>{language === "tr" ? "1 aylık Kaydırak Plus hediyen açıldı!" : "Your free month of Kaydırak Plus is on!"}</span>
+            <span>{plusNoteText[visibleNote]}</span>
           </div>
         )}
 
-        {cityToast && !showGiftToast && !showSplash && !showOnboarding && (
+        {cityToast && !visibleNote && !showSplash && !showOnboarding && (
           <div className="city-toast" role="status">
             <MapPin size={14} />
             <span>{(hasRestaurantData(cityToast) ? t.cityDetected : t.cityDetectedSoon).split("{city}").join(cityToast)}</span>
@@ -641,7 +689,7 @@ export default function App() {
             language={language}
             initialMode={authScreen.mode}
             firstRun={authScreen.firstRun}
-            giftOffer={!isPlus && giftLeft > 0}
+            giftOffer={!boughtPlus && !hasGift && giftLeft > 0}
             onClose={closeAuthScreen}
           />
         )}
@@ -669,7 +717,8 @@ export default function App() {
           <PlusSheet
             language={language}
             isPlus={boughtPlus}
-            gift={giftActive(gift) ? gift : null}
+            gift={hasGift ? gift : null}
+            trial={hasTrial ? trial : null}
             giftLeft={authUser ? 0 : giftLeft}
             onSignUp={() => {
               setShowPlus(false);
