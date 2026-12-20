@@ -385,7 +385,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="setting-card" style={{ gap: "16px" }}>
         <div className="setting-row" style={{ borderBottom: "none" }}>
           <span className="setting-title" style={{ fontWeight: 500 }}>{t.profileVersionLabel}</span>
-          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.1</span>
+          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.2</span>
         </div>
       </div>
     </div>

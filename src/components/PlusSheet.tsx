@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { X, Crown, Check } from "lucide-react";
-import { buyPlus, loadPlusPlans, managePlus, plusSupported, restorePlus, type PlusPlan } from "../plus/plus";
+import {
+  buyPlus,
+  loadPlusPlans,
+  managePlus,
+  perMonthPrice,
+  plusSupported,
+  restorePlus,
+  savingsPercent,
+  type PlusPlan,
+  type PlusPlanId
+} from "../plus/plus";
 
 interface PlusSheetProps {
   language: "tr" | "en";
@@ -19,10 +29,13 @@ const TEXT = {
       "Grup Masası: masayı sen aç, arkadaşların kendi telefonlarından ücretsiz katılsın, ortak favoriyi birlikte bulun",
       "Kaydırak'ın geliştirilmesine destek olursun"
     ],
-    monthly: "Aylık",
-    yearly: "Yıllık",
-    perMonth: "/ ay",
-    perYear: "/ yıl",
+    names: { aylik: "Aylık", uc_aylik: "3 Aylık", yillik: "Yıllık", omur_boyu: "Ömür Boyu" } as Record<PlusPlanId, string>,
+    periods: { aylik: "/ ay", uc_aylik: "/ 3 ay", yillik: "/ yıl", omur_boyu: "tek ödeme" } as Record<PlusPlanId, string>,
+    perMonthNote: (p: string) => `ayda ${p}`,
+    save: (n: number) => `%${n} tasarruf`,
+    best: "En avantajlı",
+    forever: "Bir kez öde, hep senin",
+    cta: "Devam et",
     loading: "Fiyatlar yükleniyor…",
     noPlans: "Kaydırak Plus şu an satın alınamıyor. Biraz sonra tekrar dene.",
     webOnly: "Kaydırak Plus, Google Play'deki Android uygulamasından satın alınabilir.",
@@ -32,7 +45,7 @@ const TEXT = {
     failed: "Satın alma tamamlanmadı.",
     active: "Kaydırak Plus üyesisin. Teşekkürler!",
     manage: "Aboneliği yönet",
-    legal: "Abonelik Google Play hesabından ücretlendirilir ve iptal edilene kadar her dönem yenilenir. İstediğin zaman Google Play > Abonelikler'den iptal edebilirsin."
+    legal: "Abonelikler Google Play hesabından ücretlendirilir ve iptal edilene kadar her dönem yenilenir. İstediğin zaman Google Play > Abonelikler'den iptal edebilirsin. Ömür Boyu tek seferlik bir ödemedir ve yenilenmez."
   },
   en: {
     title: "Kaydırak Plus",
@@ -43,10 +56,13 @@ const TEXT = {
       "Group Table: you open the table, friends join free from their own phones, and you find the shared favourite",
       "You support Kaydırak's development"
     ],
-    monthly: "Monthly",
-    yearly: "Yearly",
-    perMonth: "/ month",
-    perYear: "/ year",
+    names: { aylik: "Monthly", uc_aylik: "3 Months", yillik: "Yearly", omur_boyu: "Lifetime" } as Record<PlusPlanId, string>,
+    periods: { aylik: "/ month", uc_aylik: "/ 3 months", yillik: "/ year", omur_boyu: "one payment" } as Record<PlusPlanId, string>,
+    perMonthNote: (p: string) => `${p} a month`,
+    save: (n: number) => `Save ${n}%`,
+    best: "Best value",
+    forever: "Pay once, keep it forever",
+    cta: "Continue",
     loading: "Loading prices…",
     noPlans: "Kaydırak Plus cannot be bought right now. Try again a bit later.",
     webOnly: "Kaydırak Plus can be bought in the Android app on Google Play.",
@@ -56,7 +72,7 @@ const TEXT = {
     failed: "The purchase was not completed.",
     active: "You are a Kaydırak Plus member. Thank you!",
     manage: "Manage subscription",
-    legal: "Charged to your Google Play account and renewed every period until cancelled. Cancel any time in Google Play > Subscriptions."
+    legal: "Subscriptions are charged to your Google Play account and renew every period until cancelled. Cancel any time in Google Play > Subscriptions. Lifetime is a one-time payment and does not renew."
   }
 };
 
@@ -64,6 +80,8 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
   const t = TEXT[language];
   const supported = plusSupported();
   const [plans, setPlans] = useState<PlusPlan[] | null>(null);
+  const [chosen, setChosen] = useState<PlusPlanId>("yillik");
+  const locale = language === "tr" ? "tr-TR" : "en-US";
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -71,7 +89,12 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
     if (!supported || isPlus) return;
     let cancelled = false;
     loadPlusPlans()
-      .then((p) => !cancelled && setPlans(p))
+      .then((p) => {
+        if (cancelled) return;
+        setPlans(p);
+        // Keep "Yearly" selected when Play has it, otherwise the first plan.
+        if (p.length && !p.some((x) => x.planId === "yillik")) setChosen(p[0].planId);
+      })
       .catch(() => !cancelled && setPlans([]));
     return () => {
       cancelled = true;
@@ -140,16 +163,49 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
           <>
             {plans === null && <p className="plus-note">{t.loading}</p>}
             {plans !== null && plans.length === 0 && <p className="plus-note">{t.noPlans}</p>}
-            <div className="plus-plans">
-              {plans?.map((plan) => (
-                <button key={plan.planId} className="plus-plan" disabled={busy} onClick={() => buy(plan)}>
-                  <span className="plus-plan-name">{plan.planId === "yillik" ? t.yearly : t.monthly}</span>
-                  <span className="plus-plan-price">
-                    {plan.price} <small>{plan.planId === "yillik" ? t.perYear : t.perMonth}</small>
-                  </span>
-                </button>
-              ))}
+            <div className="plus-plans" role="radiogroup" aria-label={t.title}>
+              {plans?.map((plan) => {
+                const monthly = plans.find((x) => x.planId === "aylik");
+                const save = savingsPercent(plan, monthly);
+                const perMonth = perMonthPrice(plan, locale);
+                const selected = plan.planId === chosen;
+                return (
+                  <button
+                    key={plan.planId}
+                    role="radio"
+                    aria-checked={selected}
+                    className={`plus-plan${selected ? " selected" : ""}${plan.planId === "omur_boyu" ? " lifetime" : ""}`}
+                    disabled={busy}
+                    onClick={() => setChosen(plan.planId)}
+                  >
+                    {plan.planId === "yillik" && <span className="plus-plan-badge">{t.best}</span>}
+                    {save !== null && plan.planId !== "yillik" && <span className="plus-plan-badge soft">{t.save(save)}</span>}
+                    <span className="plus-plan-name">{t.names[plan.planId]}</span>
+                    <span className="plus-plan-price">{plan.price}</span>
+                    <span className="plus-plan-period">{t.periods[plan.planId]}</span>
+                    <span className="plus-plan-sub">
+                      {plan.planId === "omur_boyu"
+                        ? t.forever
+                        : perMonth
+                          ? `${t.perMonthNote(perMonth)}${save !== null && plan.planId === "yillik" ? ` · ${t.save(save)}` : ""}`
+                          : "\u00a0"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+            {plans && plans.length > 0 && (
+              <button
+                className="plus-cta"
+                disabled={busy}
+                onClick={() => {
+                  const plan = plans.find((x) => x.planId === chosen);
+                  if (plan) buy(plan);
+                }}
+              >
+                {t.cta}
+              </button>
+            )}
             <button className="plus-secondary" disabled={busy} onClick={restore}>
               {t.restore}
             </button>
