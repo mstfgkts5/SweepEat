@@ -59,7 +59,7 @@ export const authErrorText = (err: unknown, language: "tr" | "en"): string => {
   if (code.startsWith("over_") || e.status === 429)
     return tr ? "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene." : "Too many attempts. Try again in a few minutes.";
   if (msg.includes("failed to fetch") || msg.includes("network"))
-    return tr ? "İnternet bağlantısı yok gibi görünüyor." : "You seem to be offline.";
+    return tr ? "Sunucuya ulaşılamadı. İnternetini kontrol et; internetin varsa biraz sonra tekrar dene." : "Could not reach the server. Check your internet; if it works, try again a little later.";
   return tr ? "Bir şeyler ters gitti. Tekrar dene." : "Something went wrong. Please try again.";
 };
 
