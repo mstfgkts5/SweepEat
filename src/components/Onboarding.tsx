@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Heart, X, MapPin, Swords, Sparkles, Leaf, UtensilsCrossed, CakeSlice, ChevronRight } from "lucide-react";
+import { Heart, X, MapPin, Swords, Sparkles, UtensilsCrossed, CakeSlice, ChevronRight } from "lucide-react";
 
 interface OnboardingProps {
   language: "tr" | "en";
@@ -64,8 +64,8 @@ const PAGES: Page[] = [
     key: "mode",
     title: { tr: "Modunu, öğününü ve şehrini seç", en: "Pick your mode, meal and city" },
     text: {
-      tr: "Profil'den Gündelik, Fit, Vegan, Turist ya da Sıfır Atık modunu seç; sonra kahvaltı, öğle ya da akşam yemeği mi, onu söyle. Konum izni verirsen bulunduğun yeri bulur, Gündelik modda sana en yakın restoranları önerir; konumun telefonundan dışarı çıkmaz.",
-      en: "Choose Everyday, Fit, Vegan, Tourist or Zero Waste in Profile, then tell us if it is breakfast, lunch or dinner. If you allow location, we find where you are and, in Everyday mode, suggest the closest restaurants; your location never leaves your phone."
+      tr: "Profil'den Gündelik, Fit, Vegan ya da Turist modunu seç; sonra kahvaltı, öğle ya da akşam yemeği mi, onu söyle. Konum izni verirsen bulunduğun yeri bulur, Gündelik modda sana en yakın restoranları önerir; konumun telefonundan dışarı çıkmaz.",
+      en: "Choose Everyday, Fit, Vegan or Tourist in Profile, then tell us if it is breakfast, lunch or dinner. If you allow location, we find where you are and, in Everyday mode, suggest the closest restaurants; your location never leaves your phone."
     },
     art: <IconArt icon={<MapPin size={44} />} tone="teal" />
   },
@@ -80,15 +80,15 @@ const PAGES: Page[] = [
   },
   {
     key: "extras",
-    title: { tr: "Sana özel, israfa karşı", en: "Just for you, against waste" },
+    title: { tr: "Sana özel öneriler", en: "Just for you" },
     text: {
-      tr: "Son seçimlerine göre “Sana Özel Öneriler” hazırlarız. Sıfır Atık modunda restoranların gün sonu porsiyonlarını indirimle kurtarır, karbon ayak izini görürsün.",
-      en: "We prepare “Picked For You” from your last choices. In Zero Waste mode you rescue restaurants' end-of-day portions at a discount and see the carbon footprint."
+      tr: "Son seçimlerine göre “Sana Özel Öneriler” hazırlarız. Uygulamayı kullandıkça öneriler damak zevkine daha çok uyar.",
+      en: "We prepare “Picked For You” from your last choices. The more you use the app, the closer they get to your taste."
     },
     art: (
       <div className="ob-art ob-pair">
         <div className="ob-icon-circle red small"><Sparkles size={30} /></div>
-        <div className="ob-icon-circle teal small"><Leaf size={30} /></div>
+        <div className="ob-icon-circle teal small"><Heart size={30} /></div>
       </div>
     )
   }

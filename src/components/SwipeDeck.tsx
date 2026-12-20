@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from "react";
 import { X, Heart, Sparkles, Star, RotateCcw, Lock } from "lucide-react";
 import type { MenuItem } from "../data/mockFood";
 import { translations } from "../data/translations";
-import { estimateCarbon, getSurplusDeal, CARBON_GRADE_COLORS, ecoText } from "../data/sustainability";
 import { adDue, adsSupported } from "../ads/ads";
 import AdCard from "./AdCard";
 
@@ -15,8 +14,6 @@ interface SwipeDeckProps {
   onSwipe: (item: MenuItem, direction: "left" | "right") => void;
   onOpenInsight: (item: MenuItem) => void;
   language: "tr" | "en";
-  showCarbon?: boolean;
-  zeroWaste?: boolean;
   // Something covers the deck (dish detail, guide): a native ad must hide meanwhile.
   adsPaused?: boolean;
   // false for Kaydırak Plus members: no ad cards.
@@ -37,8 +34,6 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
   onSwipe,
   onOpenInsight,
   language,
-  showCarbon = false,
-  zeroWaste = false,
   adsPaused = false,
   adsEnabled = true,
   onOpenPlus = () => undefined,
@@ -48,7 +43,6 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
   showInsight = false
 }) => {
   const t = translations[language];
-  const eco = ecoText[language];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -304,14 +298,6 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
                 <strong>{activeItem.rating}</strong>
                 <span className="card-review-count">({activeItem.reviewCount})</span>
               </div>
-              {showCarbon && (() => {
-                const c = estimateCarbon(activeItem);
-                return (
-                  <span className="nutrient-tag carbon-tag" style={{ backgroundColor: CARBON_GRADE_COLORS[c.grade] }}>
-                    {c.grade} · {c.kg} kg CO₂e
-                  </span>
-                );
-              })()}
             </div>
 
             <div className="card-nutrients">
@@ -320,24 +306,6 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
               <span className="nutrient-tag">C: {activeItem.carbs}g</span>
               <span className="nutrient-tag">F: {activeItem.fat}g</span>
             </div>
-
-            {zeroWaste && (() => {
-              const deal = getSurplusDeal(activeItem);
-              if (!deal) return null;
-              return (
-                <div className="surplus-banner">
-                  <div className="surplus-banner-top">
-                    <span className="surplus-badge">{eco.surplusBadge}</span>
-                    <span className="surplus-price">
-                      <strong>-%{deal.discountPercent}</strong>
-                    </span>
-                  </div>
-                  <span className="surplus-meta">
-                    {eco.portionsLeft.replace("{n}", String(deal.portionsLeft))} · {eco.pickupUntil.replace("{time}", deal.pickupUntil)}
-                  </span>
-                </div>
-              );
-            })()}
 
             {activeItem.isSponsored && activeItem.sponsorDiscount && (
               <div className="coupon-dialog" style={{ padding: "8px", marginTop: "4px" }}>

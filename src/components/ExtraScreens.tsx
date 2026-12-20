@@ -1,11 +1,9 @@
 import AccountSection from "./AccountSection";
 import React, { useState, useMemo } from "react";
-import { Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, Recycle, Sprout, BookOpen, ChevronRight, Crown, Hourglass, Bell } from "lucide-react";
+import { Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
-import { estimateCarbon, getSurplusDeal, CARBON_GRADE_COLORS, ecoText, EMPTY_IMPACT } from "../data/sustainability";
-import type { ImpactStats } from "../data/sustainability";
 import { RATING_CHECKED_AT } from "../data/verifiedRestaurants";
 import { generateTopRestaurants } from "../data/restaurantMatch";
 import { buildRound, roundKind, roundCount } from "../data/bracket";
@@ -130,9 +128,6 @@ interface ProfileScreenProps {
   onChangePersona: (persona: Persona) => void;
   language: "tr" | "en";
   setLanguage: (lang: "tr" | "en") => void;
-  showCarbonLabels?: boolean;
-  setShowCarbonLabels?: (value: boolean) => void;
-  impact?: ImpactStats;
   onShowGuide?: () => void;
   isPlus?: boolean;
   onOpenPlus?: () => void;
@@ -148,9 +143,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onChangePersona,
   language,
   setLanguage,
-  showCarbonLabels = false,
-  setShowCarbonLabels,
-  impact = EMPTY_IMPACT,
   onShowGuide,
   isPlus = false,
   onOpenPlus,
@@ -161,7 +153,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onDeleteAccount
 }) => {
   const t = translations[language];
-  const eco = ecoText[language];
 
   const getPersonaDesc = (persona: string) => {
     switch (persona) {
@@ -173,8 +164,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         return t.profileVeganDesc;
       case "tourist":
         return t.profileTouristDesc;
-      case "zero_waste":
-        return eco.zeroWasteDesc;
       default:
         return "";
     }
@@ -190,8 +179,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         return t.profileVeganTitle;
       case "tourist":
         return t.profileTouristTitle;
-      case "zero_waste":
-        return eco.zeroWasteTitle;
       default:
         return "";
     }
@@ -207,8 +194,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         return <Leaf size={18} />;
       case "tourist":
         return <Landmark size={18} />;
-      case "zero_waste":
-        return <Recycle size={18} />;
       default:
         return <User size={18} />;
     }
@@ -231,7 +216,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             style={{
               padding: "8px 0",
               cursor: "pointer",
-              borderBottom: persona !== "zero_waste" ? "1px solid #f3f4f6" : "none"
+              borderBottom: persona !== PERSONAS[PERSONAS.length - 1] ? "1px solid #f3f4f6" : "none"
             }}
             onClick={() => onChangePersona(persona)}
           >
@@ -257,47 +242,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         ))}
       </div>
 
-      {/* SUSTAINABILITY IMPACT (HASAT-13) */}
-      <span className="section-label">{eco.impactHeader}</span>
-      <div className="impact-card">
-        <div className="impact-stat">
-          <span className="impact-value">{impact.meals}</span>
-          <span className="impact-label">{eco.impactMeals}</span>
-        </div>
-        <div className="impact-stat">
-          <span className="impact-value">{impact.foodKg} kg</span>
-          <span className="impact-label">{eco.impactFood}</span>
-        </div>
-        <div className="impact-stat">
-          <span className="impact-value">{impact.co2Kg} kg</span>
-          <span className="impact-label">{eco.impactCo2}</span>
-        </div>
-      </div>
-
       {/* SETTINGS SECTION */}
       <span className="section-label">{t.profileSettingsHeader}</span>
-      {setShowCarbonLabels && (
-        <div className="setting-card">
-          <div
-            className="setting-row"
-            style={{ padding: "8px 0", borderBottom: "none", cursor: "pointer" }}
-            onClick={() => setShowCarbonLabels(!showCarbonLabels)}
-          >
-            <div className="setting-info">
-              <div className="setting-icon" style={{ color: "var(--emerald-green)", backgroundColor: "var(--emerald-green-light)" }}>
-                <Sprout size={18} />
-              </div>
-              <div>
-                <span className="setting-title" style={{ display: "block" }}>{eco.carbonToggleTitle}</span>
-                <span className="setting-desc" style={{ fontSize: "11px" }}>{eco.carbonToggleDesc}</span>
-              </div>
-            </div>
-            <div className={`eco-switch ${showCarbonLabels ? "on" : ""}`} role="switch" aria-checked={showCarbonLabels}>
-              <div className="eco-switch-knob" />
-            </div>
-          </div>
-        </div>
-      )}
       <div className="setting-card">
         <div className="setting-row" style={{ padding: "8px 0", borderBottom: "none" }}>
           <div className="setting-info">
@@ -385,7 +331,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="setting-card" style={{ gap: "16px" }}>
         <div className="setting-row" style={{ borderBottom: "none" }}>
           <span className="setting-title" style={{ fontWeight: 500 }}>{t.profileVersionLabel}</span>
-          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.2</span>
+          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.3</span>
         </div>
       </div>
     </div>
@@ -400,18 +346,15 @@ interface TournamentScreenProps {
   onFinish: (champion: MenuItem) => void;
   onCancel: () => void;
   language: "tr" | "en";
-  showCarbon?: boolean;
 }
 
 export const TournamentScreen: React.FC<TournamentScreenProps> = ({
   likedPool,
   onFinish,
   onCancel,
-  language,
-  showCarbon = false
+  language
 }) => {
   const t = translations[language];
-  const eco = ecoText[language];
   // Every liked dish plays (see data/bracket.ts): pairs, plus one three-way duel when the count is odd.
   const [roundItems, setRoundItems] = useState<MenuItem[]>(() => likedPool.slice());
   const [nextRoundWinners, setNextRoundWinners] = useState<MenuItem[]>([]);
@@ -477,19 +420,6 @@ export const TournamentScreen: React.FC<TournamentScreenProps> = ({
 
   if (currentMatch.length < 2) return null;
 
-  // Carbon comparison (only rendered when labels are on): the lowest one gets the eco hint.
-  const carbons = currentMatch.map((item) => estimateCarbon(item));
-  const lowestKg = Math.min(...carbons.map((c) => c.kg));
-  const renderDuelCarbon = (own: (typeof carbons)[number]) => {
-    if (!showCarbon) return null;
-    return (
-      <div className="duel-carbon-row">
-        <span className="carbon-grade-chip" style={{ backgroundColor: CARBON_GRADE_COLORS[own.grade] }}>{own.grade}</span>
-        <span>{own.kg} kg CO₂e</span>
-        {own.kg === lowestKg && carbons.some((c) => c.kg > lowestKg) && <span className="duel-eco-hint">🌱 {eco.duelEcoHint}</span>}
-      </div>
-    );
-  };
   const isTriple = currentMatch.length === 3;
 
   return (
@@ -513,7 +443,6 @@ export const TournamentScreen: React.FC<TournamentScreenProps> = ({
               <img src={item.imageUrl} alt={language === "tr" ? item.nameTr : item.nameEn} className="duel-card-img" />
               <div className="duel-card-info">
                 <span className="duel-card-name">{language === "tr" ? item.nameTr : item.nameEn}</span>
-                {renderDuelCarbon(carbons[i])}
               </div>
             </div>
           </React.Fragment>
@@ -536,10 +465,6 @@ interface WinnerScreenProps {
   onRestart: () => void;
   language: "tr" | "en";
   userCity: string;
-  showCarbon?: boolean;
-  averageCarbon?: number;
-  zeroWaste?: boolean;
-  onRescue?: (item: MenuItem) => void;
   // Heading over the dish (default: arena champion).
   label?: string;
   // Gündelik: the phone's position, to list the closest restaurants first.
@@ -552,18 +477,10 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
   onRestart,
   language,
   userCity,
-  showCarbon = false,
-  averageCarbon = 0,
-  zeroWaste = false,
-  onRescue,
   label,
   near = null
 }) => {
   const t = translations[language];
-  const eco = ecoText[language];
-  const championCarbon = estimateCarbon(champion);
-  const championDeal = zeroWaste ? getSurplusDeal(champion) : null;
-  const [isRescued, setIsRescued] = useState(false);
   const [activeTabSection, setActiveTabSection] = useState<"commentary" | "restaurants">("commentary");
 
   // Local data only: no network, no API key.
@@ -654,30 +571,6 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
               "{commentary}"
             </p>
           </div>
-
-          {/* Environmental impact box (HASAT-13) */}
-          {showCarbon && (() => {
-            const diff = Math.round(Math.abs(averageCarbon - championCarbon.kg) * 10) / 10;
-            const lower = championCarbon.kg <= averageCarbon;
-            return (
-              <div className="eco-box">
-                <div className="eco-box-title" lang={language}>
-                  <Sprout size={14} />
-                  <span>{eco.winnerEcoTitle}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span className="carbon-grade-chip large" style={{ backgroundColor: CARBON_GRADE_COLORS[championCarbon.grade] }}>{championCarbon.grade}</span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span>{eco.winnerEcoLine.replace("{kg}", String(championCarbon.kg)).replace("{grade}", championCarbon.grade)}</span>
-                    <span style={{ fontWeight: 700, color: lower ? "var(--emerald-green)" : "var(--accent-text)" }}>
-                      {(lower ? eco.winnerEcoLower : eco.winnerEcoHigher).replace("{diff}", String(diff))}
-                    </span>
-                  </div>
-                </div>
-                <span className="eco-note">{eco.carbonNote}</span>
-              </div>
-            );
-          })()}
 
           {/* Sponsored discount section */}
           {champion.isSponsored && champion.sponsorDiscount && (
@@ -841,27 +734,6 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
 
       {/* Buttons */}
       <div className="order-btn-group" style={{ marginTop: "16px" }}>
-        {championDeal && (
-          <button
-            className="action-btn rescue-btn"
-            disabled={isRescued}
-            onClick={() => {
-              setIsRescued(true);
-              onRescue?.(champion);
-              confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 }, colors: ["#2A9D8F", "#E9C46A", "#E63946"] });
-              alert(
-                eco.rescuedAlert
-                  .replace("{name}", language === "tr" ? champion.nameTr : champion.nameEn)
-                  .replace("{restaurant}", champion.restaurant)
-                  .replace("{time}", championDeal.pickupUntil)
-              );
-            }}
-            style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px" }}
-          >
-            <Recycle size={18} />
-            {isRescued ? eco.rescuedBtn : eco.rescueBtn.replace("{percent}", String(championDeal.discountPercent))}
-          </button>
-        )}
         <button className="action-btn" onClick={handleDirections} style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px" }}>
           <Navigation size={18} /> {bestRestaurant ? t.winnerOrderBtn : t.winnerSearchBtn}
         </button>

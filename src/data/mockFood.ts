@@ -2,12 +2,12 @@ import type { DishType } from "./dishTypes";
 
 // The modes the app offers. "everyday" (Gündelik) replaced Cheat Day, Ekonomik and Gurme
 // (November 2026); their dish lists were merged into it.
-export type Persona = "fit" | "everyday" | "vegan" | "tourist" | "zero_waste";
-export const PERSONAS: Persona[] = ["everyday", "fit", "vegan", "tourist", "zero_waste"];
+export type Persona = "fit" | "everyday" | "vegan" | "tourist";
+export const PERSONAS: Persona[] = ["everyday", "fit", "vegan", "tourist"];
 
-// A mode saved before November 2026 (on the phone or in the account) → the mode it became.
+// A mode removed since it was saved in the account → the mode it became.
 export const normalizePersona = (p: unknown): Persona | null => {
-  if (p === "cheat_day" || p === "economic" || p === "gourmet") return "everyday";
+  if (p === "cheat_day" || p === "economic" || p === "gourmet" || p === "zero_waste") return "everyday";
   return PERSONAS.includes(p as Persona) ? (p as Persona) : null;
 };
 

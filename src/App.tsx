@@ -19,8 +19,7 @@ import { loadSavedCity, saveCity, detectProvince, DEFAULT_CITY } from "./data/lo
 import { normalizePersona, type MenuItem, type Persona } from "./data/mockFood";
 import { translations } from "./data/translations";
 import { hasRestaurantData } from "./data/provinces";
-import { getSurplusDeal, getPersonaInsight, getAverageCarbon, loadImpact, saveImpact, EMPTY_IMPACT, ecoText } from "./data/sustainability";
-import type { ImpactStats } from "./data/sustainability";
+import { getPersonaInsight } from "./data/insights";
 import { prepareAds } from "./ads/ads";
 import { checkPlus, loadSavedPlus } from "./plus/plus";
 import PlusSheet from "./components/PlusSheet";
@@ -43,8 +42,6 @@ import {
   signOut,
   deleteAccount
 } from "./account/account";
-
-const AVERAGE_CARBON = getAverageCarbon(mockFoodItems);
 
 type TabType = "explore" | "liked" | "profile";
 
@@ -83,9 +80,7 @@ export default function App() {
   const [language, setLanguage] = useState<"tr" | "en">("tr");
   const t = translations[language];
   const modeTitle = (p: Persona): string =>
-    p === "zero_waste"
-      ? ecoText[language].zeroWasteTitle
-      : { everyday: t.profileEverydayTitle, fit: t.profileFitTitle, vegan: t.profileVeganTitle, tourist: t.profileTouristTitle }[p];
+    ({ everyday: t.profileEverydayTitle, fit: t.profileFitTitle, vegan: t.profileVeganTitle, tourist: t.profileTouristTitle })[p];
 
   // Data pools
   const [foodPool, setFoodPool] = useState<MenuItem[]>(mockFoodItems);
@@ -107,27 +102,6 @@ export default function App() {
   const handleSelectMode = (p: Persona) => {
     setActivePersona(p);
     setModeIntro(p);
-  };
-
-  // Sustainability (HASAT-13): carbon labels are opt-in, always on in Zero Waste mode
-  const [showCarbonLabels, setShowCarbonLabels] = useState(false);
-  const [impact, setImpact] = useState<ImpactStats>(() => loadImpact());
-  const isZeroWaste = activePersona === "zero_waste";
-  const carbonVisible = showCarbonLabels || isZeroWaste;
-
-  const handleRescue = (item: MenuItem) => {
-    const deal = getSurplusDeal(item);
-    if (!deal) return;
-    setImpact((prev) => {
-      const next: ImpactStats = {
-        meals: prev.meals + 1,
-        foodKg: Math.round((prev.foodKg + deal.foodKg) * 100) / 100,
-        co2Kg: Math.round((prev.co2Kg + deal.co2Kg) * 10) / 10,
-        moneySaved: prev.moneySaved + (item.price - deal.rescuedPrice)
-      };
-      saveImpact(next);
-      return next;
-    });
   };
 
   // Selected item for AI Modal
@@ -183,7 +157,7 @@ export default function App() {
     });
   };
 
-  // On sign-in: take the account's mode, language, recent picks and zero-waste stats.
+  // On sign-in: take the account's mode, language and recent picks.
   useEffect(() => {
     if (!authUser) {
       setSyncedUserId(null);
@@ -200,12 +174,6 @@ export default function App() {
           const merged = mergeRecent(remote.recent_selections ?? [], local, RECENT_LIMIT);
           saveRecentSelections(merged);
           return merged;
-        });
-        const r = { ...EMPTY_IMPACT, ...(remote.impact ?? {}) } as ImpactStats;
-        setImpact((local) => {
-          const next = r.meals > local.meals ? r : local;
-          saveImpact(next);
-          return next;
         });
       })
       .catch((err) => console.warn("Hesap verileri alınamadı", err))
@@ -225,12 +193,11 @@ export default function App() {
         display_name: displayNameOf(authUser).slice(0, 60) || null,
         persona: activePersona,
         language,
-        recent_selections: recentSelections,
-        impact: { ...impact }
+        recent_selections: recentSelections
       }).catch((err) => console.warn("Hesap verileri kaydedilemedi", err));
     }, 1500);
     return () => clearTimeout(timer);
-  }, [authUser, syncedUserId, activePersona, language, recentSelections, impact]);
+  }, [authUser, syncedUserId, activePersona, language, recentSelections]);
 
   const handleSignOut = async () => {
     await signOut().catch(() => undefined);
@@ -238,14 +205,12 @@ export default function App() {
   };
 
   // Account deletion: the server removes the account and its data; this phone forgets the
-  // synced picks and stats too.
+  // synced picks too.
   const handleDeleteAccount = async () => {
     await deleteAccount();
     setAuthUser(null);
     saveRecentSelections([]);
     setRecentSelections([]);
-    saveImpact(EMPTY_IMPACT);
-    setImpact(EMPTY_IMPACT);
   };
 
   // Geolocation & Location Search
@@ -375,7 +340,6 @@ export default function App() {
   // Dishes of the active mode, most preferred first.
   // `rank` = false keeps the given order (after "reset" the deck is shuffled on purpose).
   const getModePool = (items: MenuItem[], rank: boolean): MenuItem[] => {
-    if (activePersona === "zero_waste") return items.filter((x) => getSurplusDeal(x) !== null);
     const inMode = items.filter((x) => x.modes.includes(activePersona));
     const ordered = rank ? sortByModeRank(inMode, activePersona) : inMode;
     if (activePersona !== "tourist") return ordered;
@@ -424,7 +388,6 @@ export default function App() {
         <TournamentScreen
           likedPool={likedPool}
           language={language}
-          showCarbon={carbonVisible}
           onCancel={() => setIsTournamentActive(false)}
           onFinish={(champ) => {
             rememberSelection(champ);
@@ -442,10 +405,6 @@ export default function App() {
           commentary={getPersonaInsight(tournamentChampion.item, activePersona, language)}
           language={language}
           userCity={userCity}
-          showCarbon={carbonVisible}
-          averageCarbon={AVERAGE_CARBON}
-          zeroWaste={isZeroWaste}
-          onRescue={handleRescue}
           label={tournamentChampion.label}
           near={activePersona === "everyday" ? userPos : null}
           onRestart={() => {
@@ -488,8 +447,6 @@ export default function App() {
               onSwipe={handleSwipe}
               onOpenInsight={(item) => setSelectedInsightItem(item)}
               language={language}
-              showCarbon={carbonVisible}
-              zeroWaste={isZeroWaste}
               adsPaused={showSplash || showOnboarding || showPlus || showGroup || quickPage !== null || authScreen !== null || selectedInsightItem !== null}
               adsEnabled={!isPlus}
               onOpenPlus={() => setShowPlus(true)}
@@ -520,9 +477,6 @@ export default function App() {
             onChangePersona={handleSelectMode}
             language={language}
             setLanguage={setLanguage}
-            showCarbonLabels={showCarbonLabels}
-            setShowCarbonLabels={setShowCarbonLabels}
-            impact={impact}
             onShowGuide={() => setShowOnboarding(true)}
             isPlus={isPlus}
             onOpenPlus={() => setShowPlus(true)}
@@ -673,7 +627,6 @@ export default function App() {
             activePersona={activePersona}
             onChangePersona={(p) => setActivePersona(p)}
             language={language}
-            showCarbon={carbonVisible}
           />
         )}
 

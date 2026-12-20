@@ -70,9 +70,7 @@ export const allFoodItems: MenuItem[] = [...byKey.entries()]
   .map((item) => (item.imageUrl.startsWith("/images/") ? { ...item, imageUrl: item.imageUrl.slice(1) } : item));
 
 // Order a list of dishes by how preferred they are in the given mode.
-// Zero Waste has no list of its own; its order is left as is.
 export const sortByModeRank = (items: MenuItem[], persona: Persona): MenuItem[] => {
-  if (persona === "zero_waste") return items;
   const rank = RANK[persona];
   const pos = (item: MenuItem) => rank.get(KEY_BY_ITEM_ID.get(item.id) ?? "") ?? Number.MAX_SAFE_INTEGER;
   return [...items].sort((a, b) => pos(a) - pos(b));
