@@ -3,7 +3,7 @@
 //
 // Run by .github/workflows/geocode-places.yml (or locally: node --experimental-strip-types
 // tools/geocode-places.mts). Writes src/data/placeCoords.json:
-//   { "<city>|<place name>": [lat, lon, "osm" | "address" | "name"] }
+//   { "<city>|<place name>": [lat, lon, "osm" | "address" | "name" | "street"] }
 //
 // Sources (© OpenStreetMap contributors, ODbL):
 //  - places with an OpenStreetMap id: their position from the Overpass API (one request)
@@ -12,6 +12,8 @@
 // A result further than 60 km from the city centre is thrown away (wrong match), and so is a
 // search result that is just the city centre or that several places share (Nominatim's
 // fallback to a town or street centre, which would give wrong distances).
+// "street" = the middle of a short street (at most 600 m) in the right neighbourhood, checked by
+// hand on 20 Dec 2026; several places on one street may share it.
 // Places already in the file are kept and not looked up again, so a new city only adds its own.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
@@ -138,7 +140,7 @@ console.log(`nominatim: ${byAddress} by address, ${byName} by name`);
 const spot = (c: Coord) => `${c[0].toFixed(4)},${c[1].toFixed(4)}`;
 const shared = new Map<string, number>();
 for (const c of Object.values(out)) shared.set(spot(c), (shared.get(spot(c)) ?? 0) + 1);
-for (const [k, c] of Object.entries(out)) if (c[2] !== "osm" && (shared.get(spot(c)) ?? 0) > 1) delete out[k];
+for (const [k, c] of Object.entries(out)) if (c[2] !== "osm" && c[2] !== "street" && (shared.get(spot(c)) ?? 0) > 1) delete out[k];
 console.log(`total: ${Object.keys(out).length}/${todo.length}`);
 
 const sorted = Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b, "tr")));
