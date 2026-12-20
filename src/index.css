@@ -191,6 +191,45 @@ body {
   text-transform: uppercase;
 }
 
+/* Opening screen (SplashIntro.tsx): a still picture. */
+.splash-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #24395A 0%, var(--navy) 55%, var(--navy-deep) 100%);
+  cursor: pointer;
+}
+.splash-intro.fade-out {
+  transition: transform 0.4s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.35s ease-in;
+}
+.splash-glow {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.3;
+}
+.splash-glow-a { background: #F07A2C; top: 12%; left: -90px; }
+.splash-glow-b { background: #2A9D8F; bottom: 10%; right: -110px; }
+.splash-intro-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  z-index: 1;
+}
+.splash-mark {
+  filter: drop-shadow(0 10px 28px rgba(240, 122, 44, 0.4));
+}
+.splash-name {
+  margin: 0;
+}
+
 /* Header on main screens */
 .app-header {
   padding: 8px 20px 12px 20px;
@@ -2490,28 +2529,43 @@ body {
 }
 
 .plus-plans {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+  padding-top: 6px;
 }
 
 .plus-plan {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 56px;
-  padding: 0 18px;
-  border: 2px solid #1D2D44;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 112px;
+  padding: 16px 14px 12px;
+  border: 2px solid #D7DEE8;
   border-radius: 16px;
   background: #FFFFFF;
   color: #1D2D44;
   font-family: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.plus-plan:first-child {
-  background: #1D2D44;
+.plus-plan.selected {
+  border-color: #F07A2C;
+  box-shadow: 0 6px 18px rgba(240, 122, 44, 0.22);
+}
+
+.plus-plan.lifetime {
+  background: linear-gradient(135deg, #1D2D44, #2B4266);
+  border-color: #1D2D44;
   color: #FFFFFF;
+}
+
+.plus-plan.lifetime.selected {
+  border-color: #FDB443;
 }
 
 .plus-plan:disabled {
@@ -2519,19 +2573,64 @@ body {
   cursor: default;
 }
 
+.plus-plan-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #F07A2C;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.plus-plan-badge.soft {
+  background: #E6F4F2;
+  color: #1D5E56;
+}
+
 .plus-plan-name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .plus-plan-price {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 800;
+  line-height: 1.2;
 }
 
-.plus-plan-price small {
+.plus-plan-period {
   font-size: 12px;
   font-weight: 600;
+  opacity: 0.75;
+}
+
+.plus-plan-sub {
+  margin-top: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.plus-cta {
+  min-height: 52px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #F07A2C, #FDB443);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(240, 122, 44, 0.3);
+}
+
+.plus-cta:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .plus-secondary {

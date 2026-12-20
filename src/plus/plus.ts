@@ -1,27 +1,44 @@
 // ==========================================
-// Kaydırak Plus: a Google Play subscription that turns the ad cards off.
+// Kaydırak Plus: turns the ad cards off and unlocks undo and Group Table.
 //
-// Play Console > Monetize > Subscriptions must have:
-//   product ID  "kaydirak_plus"
-//   base plans  "aylik" (monthly) and "yillik" (yearly)
-// Prices are set there; the app shows whatever Play returns, in the user's currency.
+// Play Console must have two products:
+//   1. Subscription "kaydirak_plus" with three auto-renewing base plans:
+//        "aylik"     every 1 month
+//        "uc_aylik"  every 3 months
+//        "yillik"    every 12 months
+//   2. One-time (in-app) product "kaydirak_plus_omur_boyu": lifetime, never expires.
+// Prices are set in Play Console; the app shows whatever Play returns, in the user's
+// currency, and works out the "save %" badges from those prices.
 //
-// The subscription is checked on the device with Google Play (no server of our own).
+// Purchases are checked on the device with Google Play (no server of our own).
 // The last known state is remembered so the app starts ad-free while offline.
 // ==========================================
 import { Capacitor } from "@capacitor/core";
 
 export const PLUS_PRODUCT_ID = "kaydirak_plus";
-export const PLUS_PLANS = ["aylik", "yillik"] as const;
+export const PLUS_LIFETIME_ID = "kaydirak_plus_omur_boyu";
+
+export const PLUS_PLANS = ["aylik", "uc_aylik", "yillik", "omur_boyu"] as const;
 export type PlusPlanId = (typeof PLUS_PLANS)[number];
+const SUB_PLANS: PlusPlanId[] = ["aylik", "uc_aylik", "yillik"];
+
+// How many months one payment covers; null for lifetime.
+export const PLAN_MONTHS: Record<PlusPlanId, number | null> = {
+  aylik: 1,
+  uc_aylik: 3,
+  yillik: 12,
+  omur_boyu: null
+};
 
 const PLUS_KEY = "kaydirak_plus_v1";
 
 export const plusSupported = (): boolean => Capacitor.getPlatform() === "android";
 
 export interface PlusPlan {
-  planId: string;
-  price: string; // formatted by Play, e.g. "₺49,99"
+  planId: PlusPlanId;
+  price: string; // formatted by Play, e.g. "₺79,99"
+  amount: number; // the same price as a number, e.g. 79.99
+  currency: string; // e.g. "TRY"
   offerToken?: string;
 }
 
@@ -34,15 +51,39 @@ export interface PurchaseLike {
 }
 
 // Does this list of purchases contain an active Kaydırak Plus? Android reports
-// purchaseState "1" (PURCHASED) for an owned subscription; iOS uses isActive.
+// purchaseState "1" (PURCHASED) for an owned product; iOS uses isActive.
+// The lifetime product never expires.
 export const hasActivePlus = (purchases: PurchaseLike[]): boolean =>
-  purchases.some(
-    (p) =>
+  purchases.some((p) => {
+    const owned = p.purchaseState === "1" || p.isActive === true;
+    if (p.productIdentifier === PLUS_LIFETIME_ID) return owned;
+    return (
       p.productIdentifier === PLUS_PRODUCT_ID &&
       p.subscriptionState !== "expired" &&
       p.subscriptionState !== "revoked" &&
-      (p.purchaseState === "1" || p.isActive === true)
-  );
+      owned
+    );
+  });
+
+// "Save X%" against paying monthly for the same time. Null for monthly, lifetime,
+// a missing monthly price, or a saving under 5%.
+export const savingsPercent = (plan: PlusPlan, monthly: PlusPlan | undefined): number | null => {
+  const months = PLAN_MONTHS[plan.planId];
+  if (!monthly || months === null || months <= 1 || monthly.amount <= 0) return null;
+  const pct = Math.round((1 - plan.amount / (monthly.amount * months)) * 100);
+  return pct >= 5 ? pct : null;
+};
+
+// The price per month of a multi-month plan, formatted, e.g. "₺6,67". Null for monthly and lifetime.
+export const perMonthPrice = (plan: PlusPlan, locale: string): string | null => {
+  const months = PLAN_MONTHS[plan.planId];
+  if (months === null || months <= 1) return null;
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: plan.currency }).format(plan.amount / months);
+  } catch {
+    return null;
+  }
+};
 
 export const loadSavedPlus = (): boolean => {
   try {
@@ -61,17 +102,22 @@ const savePlus = (on: boolean) => {
   }
 };
 
+type PurchaseType = import("@capgo/native-purchases").PURCHASE_TYPE;
 const plugin = async () => (await import("@capgo/native-purchases")).NativePurchases;
-const SUBS = "subs" as import("@capgo/native-purchases").PURCHASE_TYPE;
+const SUBS = "subs" as PurchaseType;
+const INAPP = "inapp" as PurchaseType;
 
-// Ask Google Play whether this account has Plus. Returns null when Play cannot be
-// reached (offline), so the caller keeps the remembered state.
+// Ask Google Play whether this account has Plus (a subscription or lifetime). Returns
+// null when Play cannot be reached (offline), so the caller keeps the remembered state.
 export const checkPlus = async (): Promise<boolean | null> => {
   if (!plusSupported()) return false;
   try {
     const np = await plugin();
-    const { purchases } = await np.getPurchases({ productType: SUBS });
-    const on = hasActivePlus(purchases);
+    const [subs, once] = await Promise.all([
+      np.getPurchases({ productType: SUBS }),
+      np.getPurchases({ productType: INAPP })
+    ]);
+    const on = hasActivePlus([...subs.purchases, ...once.purchases]);
     savePlus(on);
     return on;
   } catch (err) {
@@ -80,30 +126,48 @@ export const checkPlus = async (): Promise<boolean | null> => {
   }
 };
 
-// The monthly and yearly plans with their Play prices, monthly first.
+// All plans Play offers, in PLUS_PLANS order. A plan missing in Play Console is skipped.
 export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   if (!plusSupported()) return [];
   const np = await plugin();
-  const { products } = await np.getProducts({ productIdentifiers: [PLUS_PRODUCT_ID], productType: SUBS });
+  const [subs, once] = await Promise.all([
+    np.getProducts({ productIdentifiers: [PLUS_PRODUCT_ID], productType: SUBS }).catch(() => ({ products: [] })),
+    np.getProducts({ productIdentifiers: [PLUS_LIFETIME_ID], productType: INAPP }).catch(() => ({ products: [] }))
+  ]);
   const plans: PlusPlan[] = [];
-  for (const id of PLUS_PLANS) {
-    // One entry per offer; prefer the base offer (the plain recurring price).
-    const offers = products.filter((p) => p.identifier === id);
+  for (const id of SUB_PLANS) {
+    // On Android a subscription's `identifier` is the base plan ID; one entry per offer.
+    // Prefer the base offer (the plain recurring price).
+    const offers = subs.products.filter((p) => p.identifier === id);
     const base = offers.find((p) => !p.introductoryPrice) ?? offers[0];
-    if (base) plans.push({ planId: id, price: base.priceString, offerToken: base.offerToken });
+    if (base)
+      plans.push({
+        planId: id,
+        price: base.priceString,
+        amount: base.price,
+        currency: base.currencyCode,
+        offerToken: base.offerToken
+      });
   }
+  const lifetime = once.products.find((p) => p.identifier === PLUS_LIFETIME_ID);
+  if (lifetime)
+    plans.push({ planId: "omur_boyu", price: lifetime.priceString, amount: lifetime.price, currency: lifetime.currencyCode });
   return plans;
 };
 
 // Opens Google Play's purchase sheet. Resolves true when Plus is active afterwards.
 export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
   const np = await plugin();
-  await np.purchaseProduct({
-    productIdentifier: PLUS_PRODUCT_ID,
-    productType: SUBS,
-    planIdentifier: plan.planId,
-    ...(plan.offerToken ? { offerToken: plan.offerToken } : {})
-  });
+  if (plan.planId === "omur_boyu") {
+    await np.purchaseProduct({ productIdentifier: PLUS_LIFETIME_ID, productType: INAPP, isConsumable: false });
+  } else {
+    await np.purchaseProduct({
+      productIdentifier: PLUS_PRODUCT_ID,
+      productType: SUBS,
+      planIdentifier: plan.planId,
+      ...(plan.offerToken ? { offerToken: plan.offerToken } : {})
+    });
+  }
   return (await checkPlus()) === true;
 };
 
