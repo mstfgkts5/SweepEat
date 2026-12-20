@@ -1,8 +1,8 @@
 import React from "react";
-import { KAYDIRAK_MARK_PATH } from "./kaydirakMarkPath";
+import { KAYDIRAK_SLICE_PATH, KAYDIRAK_SLIDE_PATH } from "./kaydirakMarkPath";
 
-// Animated opening screen: the slide mark appears, a pizza slice slides down it from the
-// top-left to the bottom-right and lands with a bounce, then the screen slides away
+// Animated opening screen: the Kaydırak mark appears, then the pizza slice at the top of
+// the slide rides down it to the bottom-right and lands with a bounce, then the screen slides away
 // (on first run straight into the sign-up screen). A tap skips it.
 // With "reduce motion" on it is a still picture.
 export const SPLASH_SHOW_MS = 2200;
@@ -35,11 +35,11 @@ const SplashIntro: React.FC<SplashIntroProps> = ({ subtitle, leaving, onSkip }) 
               <stop offset="1" stopColor="#FDB443" />
             </linearGradient>
           </defs>
-          <path fill="url(#splashLogoGradient)" fillRule="evenodd" d={KAYDIRAK_MARK_PATH} />
+          <path fill="url(#splashLogoGradient)" fillRule="evenodd" d={KAYDIRAK_SLIDE_PATH} />
+          <g className="splash-pizza">
+            <path fill="url(#splashLogoGradient)" fillRule="evenodd" d={KAYDIRAK_SLICE_PATH} />
+          </g>
         </svg>
-        <span className="splash-pizza" aria-hidden="true">
-          🍕
-        </span>
       </div>
 
       <h1 className="splash-logo-text splash-name">{NAME}</h1>
