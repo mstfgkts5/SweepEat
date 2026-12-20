@@ -1,14 +1,14 @@
 // ==========================================
-// RESTAURANT SUGGESTIONS for a chosen dish in a city (5 per dish).
+// RESTAURANT SUGGESTIONS for a chosen dish in a city (at most 5 per dish).
 //
 // Every suggestion is a real place with an address, from one of three sources:
 //  - verifiedRestaurants.ts: places from realRestaurants.ts found on OpenStreetMap
 //    (the only ones that may carry a Google star rating),
 //  - extraCities.ts: Diyarbakır / Kahramanmaraş places from published guides,
 //  - cityGuide.ts: places from published city guides (no rating).
-// Nothing is invented: when a city has fewer than 5 places known for a dish, the list is
-// topped up with places that serve that kind of food, then with other places of the city,
-// and each suggestion says which of these it is (`match`).
+// Nothing is invented: places known for the dish come first, then places that normally
+// serve it (dishPlaces.ts). The list is never topped up with places that do not fit, so it
+// can be shorter than 5 or empty; each suggestion says which of the two it is (`match`).
 // Tested by tests/restaurants.test.ts.
 // ==========================================
 import { REAL_RESTAURANTS_DB, FIT_ISTANBUL_RESTAURANTS, FIT_ANKARA_RESTAURANTS, FIT_IZMIR_RESTAURANTS, FIT_MERSIN_RESTAURANTS, FIT_ESKISEHIR_RESTAURANTS, FIT_ADANA_RESTAURANTS, CHEAT_ISTANBUL_RESTAURANTS, CHEAT_ANKARA_RESTAURANTS, CHEAT_IZMIR_RESTAURANTS, CHEAT_MERSIN_RESTAURANTS, CHEAT_GAZIANTEP_RESTAURANTS, CHEAT_ESKISEHIR_RESTAURANTS, CHEAT_ADANA_RESTAURANTS, ECONOMIC_ISTANBUL_RESTAURANTS, ECONOMIC_ANKARA_RESTAURANTS, ECONOMIC_IZMIR_RESTAURANTS, ECONOMIC_MERSIN_RESTAURANTS, ECONOMIC_ADANA_RESTAURANTS, ECONOMIC_GAZIANTEP_RESTAURANTS, ECONOMIC_ESKISEHIR_RESTAURANTS, GOURMET_ISTANBUL_RESTAURANTS, GOURMET_ANKARA_RESTAURANTS, GOURMET_IZMIR_RESTAURANTS, GOURMET_MERSIN_RESTAURANTS, GOURMET_GAZIANTEP_RESTAURANTS, GOURMET_ADANA_RESTAURANTS, GOURMET_ESKISEHIR_RESTAURANTS, VEGAN_ISTANBUL_RESTAURANTS, VEGAN_ANKARA_RESTAURANTS, VEGAN_IZMIR_RESTAURANTS, VEGAN_MERSIN_RESTAURANTS, VEGAN_GAZIANTEP_RESTAURANTS, VEGAN_ADANA_RESTAURANTS, VEGAN_ESKISEHIR_RESTAURANTS } from "./realRestaurants";
@@ -20,6 +20,7 @@ import { GUIDE_PLACES } from "./cityGuide";
 import type { PlaceKind } from "./cityGuide";
 import type { DishType } from "./dishTypes";
 import { restaurantCityFor, distanceKm } from "./provinces";
+import { DISH_SPECIALTIES, NOT_A_SPECIALTY, SPECIALTY_WORDS, type Specialty } from "./dishPlaces";
 import { isDishChecked, isDishRefuted, isPlaceClosed } from "./checkedDishes";
 import placeCoords from "./placeCoords.json";
 
@@ -27,9 +28,8 @@ export const SUGGESTION_COUNT = 5;
 
 // How well a suggested place fits the dish.
 //  dish:    the place is known for this dish (curated list, or the dish named in its description)
-//  kind:    the place serves this kind of food (e.g. a baklava shop for künefe)
-//  general: another real place in the city, added so the list is never empty; check the menu
-export type MatchLevel = "dish" | "kind" | "general";
+//  kind:    the place normally serves it (e.g. a fish restaurant for levrek); check the menu
+export type MatchLevel = "dish" | "kind";
 
 export interface MockRestaurant {
   id: string;
@@ -52,6 +52,7 @@ export interface DishQuery {
   nameEn: string;
   dishType?: DishType;
   category: string;
+  isVegan?: boolean;
 }
 
 const normalizeTurkish = (str: string): string => {
@@ -87,7 +88,13 @@ interface Place {
   // Normalised name + descriptions from sources we trust for what a place is known for
   // (published city guides). Only this text makes a place "known for" a dish.
   knownText: string;
+  // Normalised name + what the place itself is described as (city lists and guides, not the
+  // per-dish lists): its specialties are read from this.
+  aboutText: string;
+  guideSpecialties: Set<Specialty>; // what a published city guide lists the place under
   comment: string;       // description shown to the user
+  // Dish names of the per-dish lists the place is in, checked or not (never a refuted one).
+  listedFor: string[];
   curatedFor: string[];  // normalised dish names of the curated lists the place is in
   rating?: number;
   reviews?: number;
@@ -102,6 +109,23 @@ const CATEGORY_KIND: Record<RestaurantCategory, PlaceKind[]> = {
   pasta: ["italyan"],
   dessert: ["tatli"],
   general: []
+};
+
+// Guide kinds that are narrow enough to be a specialty ("hamur", "tatli", "kebap"... are not:
+// a döner shop is no kebap house, a künefe shop has no baklava; those are read from the text).
+const GUIDE_SPECIALTY: Partial<Record<PlaceKind, Specialty>> = {
+  balik: "balik", ev: "ev", kahvalti: "kahvalti", manti: "manti", corba: "corba", italyan: "italyan", meze: "meze", tavuk: "tavuk"
+};
+
+// A guide lists several kinds per place, the main one first: only that one counts (a künefe
+// shop that also opens for breakfast is no breakfast place). Meyhane and fish restaurant
+// go together, so those two count in either order.
+const guideSpecialties = (name: string, kinds: PlaceKind[]): Specialty[] => {
+  const main = kinds[0];
+  const counted = kinds.filter((k) => k === main || (k === "meze" && main === "balik") || (k === "balik" && main === "meze"));
+  // "Kalkanoğlu Pilavı", "İkizler Tandır": a one-dish house, not a lokanta with everything.
+  const oneDish = /(^| )(pilav|manti|kofte|iskender|tandir|doner)/.test(norm(name));
+  return counted.filter((k) => !(k === "ev" && oneDish)).flatMap((k) => GUIDE_SPECIALTY[k] ?? []);
 };
 
 // Words in a place's name or description that tell what kind of food it serves.
@@ -170,7 +194,10 @@ export const cityPlaces = (city: string): Place[] => {
         kinds: new Set(),
         text: norm(cleanName),
         knownText: norm(cleanName),
+        aboutText: norm(cleanName),
+        guideSpecialties: new Set(),
         comment: description,
+        listedFor: [],
         curatedFor: [],
         rating: v.rating,
         reviews: v.reviews,
@@ -178,15 +205,22 @@ export const cityPlaces = (city: string): Place[] => {
       };
       byName.set(key, place);
     }
-    place.text += ` ${norm(`${name} ${description}`)}`;
+    const checked = !!curatedFor && isDishChecked(city, cleanName, curatedFor);
+    // Some per-dish lists add a made-up part to the name ("Kıtır (Meze Reyonu)"): it counts
+    // only where the dish was checked.
+    const saidName = curatedFor && !checked ? cleanName : name;
+    place.text += ` ${norm(`${saidName} ${description}`)}`;
+    place.aboutText += ` ${norm(curatedFor ? saidName : `${name} ${description}`)}`;
+    if (curatedFor) place.listedFor.push(norm(curatedFor));
     if (trusted) place.knownText += ` ${norm(`${name} ${description}`)}`;
     // Curated per-dish lists: the description talks about that one dish, so the kind of
-    // place is taken from the dish name, not from the text.
-    const described = curatedFor ? kindsFromText(norm(curatedFor)) : kindsFromText(norm(description));
-    for (const k of [...kinds, ...kindsFromText(norm(name)), ...described]) place.kinds.add(k);
+    // place is taken from the dish name, and only where the dish was checked there.
+    const described = curatedFor ? (checked ? kindsFromText(norm(curatedFor)) : []) : kindsFromText(norm(description));
+    if (trusted) for (const s of guideSpecialties(cleanName, kinds)) place.guideSpecialties.add(s);
+    for (const k of [...kinds, ...kindsFromText(norm(saidName)), ...described]) place.kinds.add(k);
     // A curated per-dish list counts only where a check found the dish at that place
     // (checkedDishes.ts): the older lists were written without sources.
-    if (curatedFor && isDishChecked(city, cleanName, curatedFor)) place.curatedFor.push(norm(curatedFor));
+    if (curatedFor && checked) place.curatedFor.push(norm(curatedFor));
   };
 
   const verified = (name: string) => getVerifiedRestaurant(city, name) ?? getExtraCityPlace(city, name);
@@ -234,7 +268,10 @@ export const cityPlaces = (city: string): Place[] => {
     }
     twin.text += ` ${place.text}`;
     twin.knownText += ` ${place.knownText}`;
+    for (const g of place.guideSpecialties) twin.guideSpecialties.add(g);
+    twin.aboutText += ` ${place.aboutText}`;
     for (const k of place.kinds) twin.kinds.add(k);
+    twin.listedFor.push(...place.listedFor);
     twin.curatedFor.push(...place.curatedFor);
     if (twin.rating == null && place.rating != null) {
       twin.rating = place.rating;
@@ -263,15 +300,15 @@ const KEY_WORDS: Record<string, string[]> = {
   "iskender": ["iskender"],
   "et-doner": ["doner"],
   "pilav-ustu-doner": ["doner"],
-  "tavuk-doner-durum-eco": ["tavuk doner", "doner"],
+  "tavuk-doner-durum-eco": ["tavuk doner"],
   "tavuk-sis": ["tavuk sis"],
   "kuzu-sis": ["kuzu sis"],
   "ciger-sis": ["ciger"],
   "hamsi-tava": ["hamsi"],
-  "hamsili-pilav": ["hamsi"],
+  "hamsili-pilav": ["hamsili pilav"],
   "balik-ekmek": ["balik ekmek", "uskumru ekmek", "ekmek arasi sardalya"],
   "midye-dolma": ["midye"],
-  "midye-tava": ["midye"],
+  "midye-tava": ["midye tava"],
   "kalamar-tava": ["kalamar"],
   "karides-guvec": ["karides"],
   "izgara-levrek": ["levrek"],
@@ -285,19 +322,19 @@ const KEY_WORDS: Record<string, string[]> = {
   "kunefe": ["kunefe"],
   "katmer": ["katmer"],
   "baklava": ["baklava"],
-  "fistikli-sarma": ["fistikli sarma", "baklava"],
-  "sobiyet": ["sobiyet", "baklava"],
+  "fistikli-sarma": ["fistikli sarma"],
+  "sobiyet": ["sobiyet"],
   "maras-dondurmasi": ["dondurma"],
-  "su-boregi": ["su boregi", "borek"],
+  "su-boregi": ["su boregi"],
   "cig-borek": ["cig borek", "ciborek", "cibörek"],
-  "kelle-paca": ["paca"],
+  "kelle-paca": ["kelle paca", "paca corba"],
   "beyran": ["beyran"],
   "kaburga-dolmasi": ["kaburga"],
   "manti": ["manti"],
   "pizza": ["pizza"],
   "hamburger": ["burger"],
   "islak-hamburger": ["islak hamburger", "islak burger"],
-  "vegan-burger": ["vegan burger", "burger"],
+  "vegan-burger": ["vegan burger"],
   "menemen": ["menemen"],
   "serpme-kahvalti": ["serpme"],
   "kuymak": ["kuymak", "muhlama"],
@@ -310,7 +347,7 @@ const KEY_WORDS: Record<string, string[]> = {
   "tiramisu": ["tiramisu"],
   "san-sebastian": ["san sebastian", "cheesecake"],
   "trilece": ["trilece"],
-  "tulumba": ["tulumba", "burma"],
+  "tulumba": ["tulumba"],
   "lokma": ["lokma"],
   "waffle": ["waffle"],
   "magnolia": ["magnolia"],
@@ -376,7 +413,7 @@ const KEY_WORDS: Record<string, string[]> = {
   "kuzu-incik": ["incik"],
   "tepsi-kebabi": ["tepsi kebab"],
   "cokertme-kebabi": ["cokertme"],
-  "patates-kizartmasi": ["patates kizartma", "patates", "fast food"],
+  "patates-kizartmasi": ["patates kizartma"],
   "sosisli-sandvic-eco": ["sosis"],
   // 23 Nov 2026: dishes whose own name words are too general on their own
   "izgara-sebze": ["izgara sebze", "sebze izgara"],
@@ -482,56 +519,83 @@ const sameWords = (a: string, b: string): boolean => {
 const NOT_THIS_DISH: Record<string, string[]> = {
   "izgara-kofte": ["cig kofte", "mercimek kofte", "icli kofte"],
   "ekmek-arasi-kofte-eco": ["cig kofte", "mercimek kofte", "icli kofte"],
-  "kofte-piyaz": ["cig kofte", "mercimek kofte"]
+  "kofte-piyaz": ["cig kofte", "mercimek kofte"],
+  "simit": ["simit kebab"],
+  "acili-ezme": ["girit ezme"],
+  "kiymali-pide": ["kir pide"],
+  "sucuklu-pide": ["kir pide"],
+  "kavurmali-pide": ["kir pide"],
+  "baklava": ["baklava boreg"],
+  "maras-dondurmasi": ["dondurmali", "tulumba ve dondurma", "tulumba tatlisi dondurma"]
 };
 const withoutOtherDishes = (text: string, key: string): string =>
   (NOT_THIS_DISH[key] ?? []).reduce((t, phrase) => t.replace(new RegExp(`(^| )${phrase}\\S*`, "g"), " "), text);
 const namesDish = (text: string, ways: string[][]): boolean => ways.some((ws) => ws.every((w) => hasWord(text, w)));
 
-// For the "general" top-up: sit-down restaurants first for a main dish, sweet shops for a dessert.
-const MEAL_KINDS: PlaceKind[] = ["ev", "kebap", "meze", "balik", "italyan", "manti", "corba", "hamur"];
-const SWEET_KINDS: PlaceKind[] = ["tatli", "kahvalti"];
+// What the place serves, read from its own name and description.
+const specialtiesOf = (place: Place): Set<Specialty> => {
+  const found = new Set<Specialty>(place.guideSpecialties);
+  for (const [specialty, words] of Object.entries(SPECIALTY_WORDS) as [Specialty, string[]][]) {
+    const other = NOT_A_SPECIALTY.find(([s]) => s === specialty)?.[1] ?? [];
+    const text = other.reduce((t, phrase) => t.replace(new RegExp(`(^| )${phrase}\\S*`, "g"), " "), place.aboutText);
+    const name = norm(place.name);
+    if (words.some((w) => (w.startsWith("@") ? hasWord(text, w.slice(1)) && hasWord(name, w.slice(1)) : hasWord(text, w)))) found.add(specialty);
+  }
+  return found;
+};
+
+// Vegan places only get vegan dishes.
+const isVeganPlace = (place: Place): boolean =>
+  hasWord(norm(place.name), "vegan") || /(^| )(tamamen vegan|100 vegan|100 bitkisel|vegan hamburger|vegan burger)/.test(place.text);
 
 // ---------- The suggestions ----------
 
-const LEVEL_RANK: Record<MatchLevel, number> = { dish: 0, kind: 1, general: 2 };
+const LEVEL_RANK: Record<MatchLevel, number> = { dish: 0, kind: 1 };
 
 export interface Suggestion {
   place: Place;
   match: MatchLevel;
 }
 
-// Every place of the city, best match for the dish first.
+// The places of the city that fit the dish, best match first.
 const rankPlaces = (q: DishQuery, city: string): Suggestion[] => {
   const places = cityPlaces(city);
   const words = dishKeywords(q);
   const [primary, secondary] = KEY_KINDS[q.key] ?? TYPE_KINDS[q.dishType ?? "et"];
 
-  const scored = places.map((place) => {
+  const wanted = DISH_SPECIALTIES[q.key] ?? [];
+  const isDish = (d: string) => q.names.some((n) => norm(n) === d || sameWords(n, d));
+
+  const scored = places.flatMap((place) => {
+    if (!q.isVegan && isVeganPlace(place)) return [];
     // A curated list names the dish when it has the same distinctive words as one of the
     // dish's names (so a "Mercimek Köftesi" list does not make a place known for
     // "Izgara Köfte", nor a "çorba" list for "Çorba + Lahmacun Menü").
-    const curated = place.curatedFor.some((d) => q.names.some((n) => norm(n) === d || sameWords(n, d)));
+    const curated = place.curatedFor.some(isDish);
     const named = namesDish(withoutOtherDishes(place.knownText, q.key), words);
     const kindRank = primary.some((k) => place.kinds.has(k)) ? 0 : secondary.some((k) => place.kinds.has(k)) ? 1 : 2;
-    const fallbackKinds = q.dishType === "tatli" ? SWEET_KINDS : MEAL_KINDS;
-    const fallbackRank = fallbackKinds.some((k) => place.kinds.has(k)) ? 0 : 1;
     // A place found by a dish word must also serve a fitting kind of food, so "Tavuk Göğsü"
     // (a milk pudding) does not match a chicken grill.
-    const match: MatchLevel = curated || (named && kindRank < 2) ? "dish" : kindRank < 2 ? "kind" : "general";
+    const known = curated || (named && kindRank < 2);
+    const specialties = specialtiesOf(place);
+    const fit = wanted.findIndex((w) => specialties.has(w));
+    // An unchecked list helps only when the place clearly serves this group of food.
+    const listed = kindRank === 0 && place.listedFor.some(isDish);
+    if (!known && fit < 0 && !listed) return [];
+    const match: MatchLevel = known ? "dish" : "kind";
     const trusted = hasTrustedRating(place.rating, place.reviews);
-    return {
+    return [{
       place,
       match,
       score: [
         LEVEL_RANK[match],
         curated ? 0 : 1,
-        kindRank,
-        fallbackRank,
+        listed ? 0 : 1,
+        fit < 0 ? wanted.length : fit,
         trusted ? -bayesianScore(place.rating as number, place.reviews as number) : 0,
         place.order
       ]
-    };
+    }];
   });
 
   scored.sort((a, b) => {
@@ -572,7 +636,6 @@ export const suggestNearby = (
   count: number = SUGGESTION_COUNT
 ): NearSuggestion[] => {
   const candidates = rankPlaces(q, city)
-    .filter((s) => s.match !== "general")
     .map((s) => {
       const p = placePosition(city, s.place.name);
       return p ? { ...s, distanceKm: distanceKm(pos.lat, pos.lon, p.lat, p.lon) } : null;
@@ -586,8 +649,7 @@ export const suggestNearby = (
 
 const MATCH_NOTE: Record<MatchLevel, { tr: string; en: string }> = {
   dish: { tr: "", en: "" },
-  kind: { tr: "Bu tür yemekler sunuyor; menüyü kontrol edin.", en: "Serves this kind of food; check the menu." },
-  general: { tr: "Şehirdeki genel öneri; bu yemeği menüsünde aramayı unutmayın.", en: "A general pick in the city; check the menu for this dish." }
+  kind: { tr: "Bu tür yemekler sunuyor; menüyü kontrol edin.", en: "Serves this kind of food; check the menu." }
 };
 
 export const generateTopRestaurants = (
