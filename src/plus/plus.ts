@@ -110,7 +110,9 @@ const savePlus = (on: boolean) => {
 };
 
 type PurchaseType = import("@capgo/native-purchases").PURCHASE_TYPE;
-const plugin = async () => (await import("@capgo/native-purchases")).NativePurchases;
+// Resolves to the module, never to NativePurchases itself: Capacitor turns every property of
+// a plugin into a native call, "then" included, so a promise of the plugin never settles.
+const plugin = () => import("@capgo/native-purchases");
 const SUBS = "subs" as PurchaseType;
 const INAPP = "inapp" as PurchaseType;
 
@@ -119,7 +121,7 @@ const INAPP = "inapp" as PurchaseType;
 export const checkPlus = async (): Promise<boolean | null> => {
   if (!plusSupported()) return false;
   try {
-    const np = await plugin();
+    const { NativePurchases: np } = await plugin();
     const [subs, once] = await Promise.all([
       np.getPurchases({ productType: SUBS }),
       np.getPurchases({ productType: INAPP })
@@ -136,7 +138,7 @@ export const checkPlus = async (): Promise<boolean | null> => {
 // All plans Play offers, in PLUS_PLANS order. A plan missing in Play Console is skipped.
 export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   if (!plusSupported()) return [];
-  const np = await plugin();
+  const { NativePurchases: np } = await plugin();
   const [subs, once] = await Promise.all([
     np.getProducts({ productIdentifiers: [PLUS_PRODUCT_ID], productType: SUBS }).catch(() => ({ products: [] })),
     np.getProducts({ productIdentifiers: [PLUS_LIFETIME_ID], productType: INAPP }).catch(() => ({ products: [] }))
@@ -164,7 +166,7 @@ export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
 
 // Opens Google Play's purchase sheet. Resolves true when Plus is active afterwards.
 export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
-  const np = await plugin();
+  const { NativePurchases: np } = await plugin();
   if (plan.planId === "omur_boyu") {
     await np.purchaseProduct({ productIdentifier: PLUS_LIFETIME_ID, productType: INAPP, isConsumable: false });
   } else {
@@ -182,7 +184,7 @@ export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
 export const restorePlus = async (): Promise<boolean> => {
   if (!plusSupported()) return false;
   try {
-    const np = await plugin();
+    const { NativePurchases: np } = await plugin();
     await np.restorePurchases();
   } catch {
     // Android has nothing to restore separately; the check below is what counts
@@ -192,6 +194,6 @@ export const restorePlus = async (): Promise<boolean> => {
 
 // Google Play's own page to cancel or change the subscription.
 export const managePlus = async (): Promise<void> => {
-  const np = await plugin();
+  const { NativePurchases: np } = await plugin();
   await np.manageSubscriptions();
 };

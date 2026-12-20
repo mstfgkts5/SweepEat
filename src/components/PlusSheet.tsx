@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { X, Crown, Check } from "lucide-react";
+import { X, Crown, Check, Gift } from "lucide-react";
 import {
   buyPlus,
   loadPlusPlans,
@@ -11,10 +11,14 @@ import {
   type PlusPlan,
   type PlusPlanId
 } from "../plus/plus";
+import { GIFT_PEOPLE, giftEndText, type PlusGift } from "../plus/gift";
 
 interface PlusSheetProps {
   language: "tr" | "en";
-  isPlus: boolean;
+  isPlus: boolean; // bought on Google Play
+  gift: PlusGift | null; // a running free month
+  giftLeft: number; // places left in the campaign for someone without an account
+  onSignUp: () => void;
   onPlusChange: (on: boolean) => void;
   onClose: () => void;
 }
@@ -45,6 +49,11 @@ const TEXT = {
     failed: "Satın alma tamamlanmadı.",
     active: "Kaydırak Plus üyesisin. Teşekkürler!",
     manage: "Aboneliği yönet",
+    giftActive: (d: string) => `Hediye Kaydırak Plus'ın ${d} tarihine kadar açık.`,
+    giftActiveNote: "Süre bitince kendiliğinden kapanır, senden ücret alınmaz.",
+    giftTitle: "İlk 100 kişiye 1 ay hediye",
+    giftText: (n: number) => `Ücretsiz hesap aç, 1 ay Plus'ı dene. Kart gerekmez, süre bitince kendiliğinden kapanır. Kişi başı bir kez; ${GIFT_PEOPLE} kişiden ${n} yer kaldı.`,
+    giftCta: "Hesap aç, hediyeni al",
     legal: "Abonelikler Google Play hesabından ücretlendirilir ve iptal edilene kadar her dönem yenilenir. İstediğin zaman Google Play > Abonelikler'den iptal edebilirsin. Ömür Boyu tek seferlik bir ödemedir ve yenilenmez."
   },
   en: {
@@ -72,11 +81,16 @@ const TEXT = {
     failed: "The purchase was not completed.",
     active: "You are a Kaydırak Plus member. Thank you!",
     manage: "Manage subscription",
+    giftActive: (d: string) => `Your free Kaydırak Plus is on until ${d}.`,
+    giftActiveNote: "It ends by itself and you are not charged.",
+    giftTitle: "1 month free for the first 100 people",
+    giftText: (n: number) => `Create a free account and try Plus for 1 month. No card needed; it ends by itself. Once per person; ${n} of ${GIFT_PEOPLE} places left.`,
+    giftCta: "Create account, get the gift",
     legal: "Subscriptions are charged to your Google Play account and renew every period until cancelled. Cancel any time in Google Play > Subscriptions. Lifetime is a one-time payment and does not renew."
   }
 };
 
-const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, onClose }) => {
+const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, giftLeft, onSignUp, onPlusChange, onClose }) => {
   const t = TEXT[language];
   const supported = plusSupported();
   const [plans, setPlans] = useState<PlusPlan[] | null>(null);
@@ -147,6 +161,22 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
             </li>
           ))}
         </ul>
+
+        {gift && !isPlus && (
+          <p className="plus-active">
+            {t.giftActive(giftEndText(gift, language))} <span className="plus-active-note">{t.giftActiveNote}</span>
+          </p>
+        )}
+
+        {!gift && !isPlus && giftLeft > 0 && (
+          <div className="gift-card">
+            <strong>
+              <Gift size={20} /> {t.giftTitle}
+            </strong>
+            <p>{t.giftText(giftLeft)}</p>
+            <button onClick={onSignUp}>{t.giftCta}</button>
+          </div>
+        )}
 
         {!supported && <p className="plus-note">{t.webOnly}</p>}
 

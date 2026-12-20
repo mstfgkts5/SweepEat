@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Compass, Heart, User, MapPin, Users, Zap } from "lucide-react";
+import { Gift, Compass, Heart, User, MapPin, Users, Zap } from "lucide-react";
 import SwipeDeck from "./components/SwipeDeck";
 import AiInsightModal from "./components/AiInsightModal";
 import LocationModal from "./components/LocationModal";
@@ -22,6 +22,7 @@ import { hasRestaurantData } from "./data/provinces";
 import { getPersonaInsight } from "./data/insights";
 import { prepareAds } from "./ads/ads";
 import { checkPlus, loadSavedPlus } from "./plus/plus";
+import { claimGift, giftActive, giftPlacesLeft, loadSavedGift, saveGift, type PlusGift } from "./plus/gift";
 import PlusSheet from "./components/PlusSheet";
 import SplashIntro, { SPLASH_LEAVE_MS, SPLASH_SHOW_MS } from "./components/SplashIntro";
 import GroupScreen from "./components/GroupScreen";
@@ -106,13 +107,19 @@ export default function App() {
 
   // Selected item for AI Modal
   const [selectedInsightItem, setSelectedInsightItem] = useState<MenuItem | null>(null);
-  // Kaydırak Plus (ad-free subscription): remembered state first, then Google Play's answer.
-  const [isPlus, setIsPlus] = useState(loadSavedPlus);
+  // Kaydırak Plus: bought on Google Play (remembered state first, then Play's answer), or the
+  // free month of the "first 100 people" campaign, which belongs to the account.
+  const [boughtPlus, setBoughtPlus] = useState(loadSavedPlus);
+  const [gift, setGift] = useState<PlusGift | null>(loadSavedGift);
+  const [giftLeft, setGiftLeft] = useState(0);
+  const [giftToast, setGiftToast] = useState(false);
+  const isPlus = boughtPlus || giftActive(gift);
   const [showPlus, setShowPlus] = useState(false);
   useEffect(() => {
     checkPlus().then((on) => {
-      if (on !== null) setIsPlus(on);
+      if (on !== null) setBoughtPlus(on);
     });
+    giftPlacesLeft().then(setGiftLeft, () => undefined);
   }, []);
 
   // Account (optional): Supabase session, the login screen, and settings synced to the account.
@@ -132,6 +139,10 @@ export default function App() {
       setAuthUser(session?.user ?? null);
       if (event === "PASSWORD_RECOVERY") {
         setAuthScreen({ mode: "newPassword", firstRun: false });
+      } else if (event === "SIGNED_OUT") {
+        // a real sign-out only: starting offline also gives no session, and must not drop the gift
+        setGift(null);
+        saveGift(null);
       } else if (event === "SIGNED_IN") {
         markAuthPromptDone();
         setAuthScreen((cur) => (cur && cur.mode !== "newPassword" ? null : cur));
@@ -156,6 +167,28 @@ export default function App() {
       return null;
     });
   };
+
+  // The gift month follows the account: asked for on every start while signed in, dropped on sign-out.
+  useEffect(() => {
+    if (!authUser) return;
+    const userId = authUser.id;
+    let cancelled = false;
+    claimGift(userId)
+      .then((g) => {
+        if (cancelled) return;
+        if (giftActive(g) && loadSavedGift()?.userId !== userId) setGiftToast(true);
+        setGift(g);
+        saveGift(g);
+      })
+      .catch((err) => {
+        // offline: keep the remembered gift, but only for the same account
+        console.warn("Hediye Plus sorulamadı", err);
+        if (!cancelled) setGift((cur) => (cur?.userId === userId ? cur : null));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser?.id]);
 
   // On sign-in: take the account's mode, language and recent picks.
   useEffect(() => {
@@ -256,6 +289,13 @@ export default function App() {
     const timer = setTimeout(() => setCityToast(null), 3000);
     return () => clearTimeout(timer);
   }, [cityToast, showSplash]);
+  // The "gift received" note waits for the meal question, then stays 6 s.
+  const showGiftToast = giftToast && !showSplash && !showOnboarding && meal !== null;
+  useEffect(() => {
+    if (!showGiftToast) return;
+    const timer = setTimeout(() => setGiftToast(false), 6000);
+    return () => clearTimeout(timer);
+  }, [showGiftToast]);
   const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
 
   // Animated splash: shows for SPLASH_SHOW_MS (a tap ends it early), then slides away.
@@ -480,6 +520,7 @@ export default function App() {
             onShowGuide={() => setShowOnboarding(true)}
             isPlus={isPlus}
             onOpenPlus={() => setShowPlus(true)}
+            giftOffer={!isPlus && !authUser && giftLeft > 0}
             account={authUser ? { name: displayNameOf(authUser), email: authUser.email ?? "" } : null}
             onSignIn={() => setAuthScreen({ mode: "signin", firstRun: false })}
             onSignUp={() => setAuthScreen({ mode: "signup", firstRun: false })}
@@ -521,7 +562,14 @@ export default function App() {
 
         {!showSplash && showOnboarding && !signupOfferPending && <Onboarding language={language} onDone={finishOnboarding} />}
 
-        {cityToast && !showSplash && !showOnboarding && (
+        {showGiftToast && (
+          <div className="city-toast gift-toast" role="status">
+            <Gift size={16} />
+            <span>{language === "tr" ? "1 aylık Kaydırak Plus hediyen açıldı!" : "Your free month of Kaydırak Plus is on!"}</span>
+          </div>
+        )}
+
+        {cityToast && !showGiftToast && !showSplash && !showOnboarding && (
           <div className="city-toast" role="status">
             <MapPin size={14} />
             <span>{(hasRestaurantData(cityToast) ? t.cityDetected : t.cityDetectedSoon).split("{city}").join(cityToast)}</span>
@@ -593,6 +641,7 @@ export default function App() {
             language={language}
             initialMode={authScreen.mode}
             firstRun={authScreen.firstRun}
+            giftOffer={!isPlus && giftLeft > 0}
             onClose={closeAuthScreen}
           />
         )}
@@ -617,7 +666,19 @@ export default function App() {
         )}
 
         {!showSplash && showPlus && (
-          <PlusSheet language={language} isPlus={isPlus} onPlusChange={setIsPlus} onClose={() => setShowPlus(false)} />
+          <PlusSheet
+            language={language}
+            isPlus={boughtPlus}
+            gift={giftActive(gift) ? gift : null}
+            giftLeft={authUser ? 0 : giftLeft}
+            onSignUp={() => {
+              setShowPlus(false);
+              setShowGroup(false);
+              setAuthScreen({ mode: "signup", firstRun: false });
+            }}
+            onPlusChange={setBoughtPlus}
+            onClose={() => setShowPlus(false)}
+          />
         )}
 
         {!showSplash && selectedInsightItem && (

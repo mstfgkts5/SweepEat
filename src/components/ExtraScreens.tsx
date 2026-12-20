@@ -131,6 +131,7 @@ interface ProfileScreenProps {
   onShowGuide?: () => void;
   isPlus?: boolean;
   onOpenPlus?: () => void;
+  giftOffer?: boolean;
   account?: { name: string; email: string } | null;
   onSignIn?: () => void;
   onSignUp?: () => void;
@@ -146,6 +147,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onShowGuide,
   isPlus = false,
   onOpenPlus,
+  giftOffer = false,
   account = null,
   onSignIn,
   onSignUp,
@@ -309,7 +311,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <span className="setting-title">
               {isPlus
                 ? (language === "tr" ? "Kaydırak Plus üyesisin" : "You are a Kaydırak Plus member")
-                : (language === "tr" ? "Kaydırak Plus: reklamsız kaydır" : "Kaydırak Plus: swipe with no ads")}
+                : giftOffer
+                  ? (language === "tr" ? "Kaydırak Plus: ilk 100 kişiye 1 ay hediye" : "Kaydırak Plus: 1 month free for the first 100")
+                  : (language === "tr" ? "Kaydırak Plus: reklamsız kaydır" : "Kaydırak Plus: swipe with no ads")}
             </span>
           </span>
           <ChevronRight size={18} color="var(--text-light)" />
