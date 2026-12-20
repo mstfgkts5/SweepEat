@@ -16,8 +16,13 @@ interface SplashIntroProps {
 
 const NAME = "Kaydırak";
 
+// Development only: "?animasyon" plays the animation even with "reduce motion" on,
+// so it can be checked on a computer that has animations turned off.
+const FORCE_MOTION =
+  import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("animasyon");
+
 const SplashIntro: React.FC<SplashIntroProps> = ({ subtitle, leaving, onSkip }) => (
-  <div className={`splash-screen splash-intro${leaving ? " fade-out" : ""}`} onClick={onSkip} role="presentation">
+  <div className={`splash-screen splash-intro${FORCE_MOTION ? " force-motion" : ""}${leaving ? " fade-out" : ""}`} onClick={onSkip} role="presentation">
     <div className="splash-glow splash-glow-a" />
     <div className="splash-glow splash-glow-b" />
 

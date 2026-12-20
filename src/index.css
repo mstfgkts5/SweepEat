@@ -277,8 +277,8 @@ body {
   to { transform: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-intro * { animation: none !important; }
-  .splash-pizza { transform: translate(102px, 55px); }
+  .splash-intro:not(.force-motion) * { animation: none !important; }
+  .splash-intro:not(.force-motion) .splash-pizza { transform: translate(102px, 55px); }
 }
 
 /* Header on main screens */

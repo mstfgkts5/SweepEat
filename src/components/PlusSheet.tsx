@@ -169,6 +169,8 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
                 const save = savingsPercent(plan, monthly);
                 const perMonth = perMonthPrice(plan, locale);
                 const selected = plan.planId === chosen;
+                // "Best value" only when yearly really is cheaper than paying monthly.
+                const best = plan.planId === "yillik" && save !== null;
                 return (
                   <button
                     key={plan.planId}
@@ -178,8 +180,8 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
                     disabled={busy}
                     onClick={() => setChosen(plan.planId)}
                   >
-                    {plan.planId === "yillik" && <span className="plus-plan-badge">{t.best}</span>}
-                    {save !== null && plan.planId !== "yillik" && <span className="plus-plan-badge soft">{t.save(save)}</span>}
+                    {best && <span className="plus-plan-badge">{t.best}</span>}
+                    {save !== null && !best && <span className="plus-plan-badge soft">{t.save(save)}</span>}
                     <span className="plus-plan-name">{t.names[plan.planId]}</span>
                     <span className="plus-plan-price">{plan.price}</span>
                     <span className="plus-plan-period">{t.periods[plan.planId]}</span>
@@ -187,7 +189,7 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, onPlusChange, o
                       {plan.planId === "omur_boyu"
                         ? t.forever
                         : perMonth
-                          ? `${t.perMonthNote(perMonth)}${save !== null && plan.planId === "yillik" ? ` · ${t.save(save)}` : ""}`
+                          ? `${t.perMonthNote(perMonth)}${best ? ` · ${t.save(save)}` : ""}`
                           : "\u00a0"}
                     </span>
                   </button>
