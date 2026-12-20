@@ -191,7 +191,7 @@ body {
   text-transform: uppercase;
 }
 
-/* Animated splash (SplashIntro.tsx): a pizza slice rides down the Kaydırak slide. */
+/* Opening screen (SplashIntro.tsx): a still picture. */
 .splash-intro {
   position: fixed;
   inset: 0;
@@ -223,61 +223,11 @@ body {
   gap: 14px;
   z-index: 1;
 }
-.splash-slide {
-  position: relative;
-  width: 240px;
-  height: 200px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
 .splash-mark {
   filter: drop-shadow(0 10px 28px rgba(240, 122, 44, 0.4));
-  animation: splashMarkIn 0.35s ease-out both;
-}
-@keyframes splashMarkIn {
-  from { transform: scale(0.85); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-/* The slice from the top of the mark rides down the slide, sitting on its lower rail
-   (positions measured from the mark, in SVG user units): a short wait at the top, then it
-   speeds up through the dip, slows on the flat end and lands with a little squash.
-   The navy outline keeps it readable where it crosses the rails. */
-.splash-pizza {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: splashPizza 1.4s cubic-bezier(0.4, 0, 0.6, 1) 0.55s both;
-}
-.splash-pizza path {
-  stroke: var(--navy);
-  stroke-width: 26px;
-  paint-order: stroke;
-  stroke-linejoin: round;
-}
-@keyframes splashPizza {
-  0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
-  12%  { transform: translate(99px, 117px) rotate(5deg) scale(0.65); }
-  30%  { transform: translate(329px, 287px) rotate(18deg) scale(0.5); }
-  48%  { transform: translate(579px, 588px) rotate(28deg) scale(0.5); }
-  64%  { transform: translate(779px, 816px) rotate(18deg) scale(0.5); }
-  78%  { transform: translate(979px, 936px) rotate(0deg) scale(0.5); }
-  90%  { transform: translate(1179px, 984px) rotate(-18deg) scale(0.5); }
-  95%  { transform: translate(1179px, 1000px) rotate(-18deg) scale(0.56, 0.42); }
-  100% { transform: translate(1179px, 984px) rotate(-18deg) scale(0.5); }
 }
 .splash-name {
   margin: 0;
-  animation: splashWord 0.5s ease-out 0.25s both;
-}
-.splash-slogan {
-  animation: splashWord 0.5s ease-out 0.55s both;
-}
-@keyframes splashWord {
-  from { transform: translateY(10px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .splash-intro:not(.force-motion) * { animation: none !important; }
 }
 
 /* Header on main screens */
