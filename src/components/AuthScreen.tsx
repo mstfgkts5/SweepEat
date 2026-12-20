@@ -9,6 +9,8 @@ import {
   signUpWithEmail,
   updatePassword
 } from "../account/account";
+import { plusSupported } from "../plus/plus";
+import { loadPendingInvite, normalizeInviteCode, savePendingInvite } from "../plus/invite";
 
 export type AuthMode = "signin" | "signup" | "reset" | "newPassword";
 
@@ -55,6 +57,7 @@ const TEXT = {
     nameMissing: "Adını yaz.",
     pwShort: "Şifre en az 8 karakter olmalı.",
     gift: "İlk 100 yeni hesaba 1 ay Kaydırak Plus hediye. Kart gerekmez, süre bitince kendiliğinden kapanır.",
+    invite: "Davet kodu (varsa)",
     terms: "Hesap oluşturarak; adın, e-postan ve uygulama ayarlarının hesabında saklanmasını kabul edersin. Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin."
   },
   en: {
@@ -89,6 +92,7 @@ const TEXT = {
     nameMissing: "Enter your name.",
     pwShort: "The password needs at least 8 characters.",
     gift: "The first 100 new accounts get 1 month of Kaydırak Plus free. No card needed; it ends by itself.",
+    invite: "Invite code (if you have one)",
     terms: "By creating an account you agree that your name, e-mail and app settings are stored with your account. Delete it any time in Profile > Delete account."
   }
 };
@@ -108,6 +112,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState(loadPendingInvite);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +146,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
       if (password.length < 8) return setError(t.pwShort);
       run(async () => {
         const { needsConfirmation } = await signUpWithEmail(name, email, password);
+        savePendingInvite(inviteCode); // used on the first sign-in on this phone
         if (needsConfirmation) {
           setMode("signin");
           setInfo(t.confirmSent);
@@ -232,6 +238,22 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
                 <button type="button" className="auth-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t.hidePw : t.showPw}>
                   {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
+              </span>
+            </label>
+          )}
+
+          {mode === "signup" && plusSupported() && (
+            <label className="auth-field">
+              <span className="auth-label">{t.invite}</span>
+              <span className="auth-input-wrap">
+                <Gift size={18} />
+                <input
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(normalizeInviteCode(e.target.value))}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
               </span>
             </label>
           )}

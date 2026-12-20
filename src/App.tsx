@@ -22,9 +22,11 @@ import { hasRestaurantData } from "./data/provinces";
 import { getPersonaInsight } from "./data/insights";
 import { prepareAds } from "./ads/ads";
 import { checkPlus, loadSavedPlus } from "./plus/plus";
-import { claimGift, giftActive, giftPlacesLeft, loadSavedGift, saveGift, type PlusGift } from "./plus/gift";
+import { askPlusAccount, giftActive, giftPlacesLeft, loadSavedGift, saveGift, type PlusGift } from "./plus/gift";
+import { inviteResultText, loadPendingInvite, redeemInvite, savePendingInvite, type InviteInfo } from "./plus/invite";
 import { appNow, askTrial, loadSavedTrial, loadShownNotes, saveShownNotes, trialActive, trialDaysLeft, trialNote, type PlusTrial, type TrialNote } from "./plus/trial";
 import PlusSheet from "./components/PlusSheet";
+import InviteSheet from "./components/InviteSheet";
 import SplashIntro, { SPLASH_LEAVE_MS, SPLASH_SHOW_MS } from "./components/SplashIntro";
 import GroupScreen from "./components/GroupScreen";
 import { readInviteCode } from "./group/group";
@@ -109,11 +111,14 @@ export default function App() {
   // Selected item for AI Modal
   const [selectedInsightItem, setSelectedInsightItem] = useState<MenuItem | null>(null);
   // Kaydırak Plus: bought on Google Play (remembered state first, then Play's answer), the free
-  // first week of this phone, or the free month of the "first 100 people" campaign (per account).
+  // first week of this phone, or the account's free time ("first 100 people" month, invites).
   const [boughtPlus, setBoughtPlus] = useState(loadSavedPlus);
   const [gift, setGift] = useState<PlusGift | null>(loadSavedGift);
   const [giftLeft, setGiftLeft] = useState(0);
-  const [giftToast, setGiftToast] = useState(false);
+  const [giftToast, setGiftToast] = useState<string | null>(null);
+  const [invite, setInvite] = useState<InviteInfo | null>(null);
+  const [daysWaiting, setDaysWaiting] = useState(0);
+  const [showInvite, setShowInvite] = useState(false);
   const [trial, setTrial] = useState<PlusTrial | null>(loadSavedTrial);
   const [shownNotes, setShownNotes] = useState<TrialNote[]>(loadShownNotes);
   // The app's own time (see plus/trial.ts), moved on every minute so free periods end on time.
@@ -169,6 +174,8 @@ export default function App() {
         // a real sign-out only: starting offline also gives no session, and must not drop the gift
         setGift(null);
         saveGift(null);
+        setInvite(null);
+        setDaysWaiting(0);
       } else if (event === "SIGNED_IN") {
         markAuthPromptDone();
         setAuthScreen((cur) => (cur && cur.mode !== "newPassword" ? null : cur));
@@ -194,21 +201,35 @@ export default function App() {
     });
   };
 
-  // The gift month follows the account: asked for on every start while signed in, dropped on sign-out.
+  // Free time and the invite code follow the account: asked for on every start while signed in,
+  // dropped on sign-out. A friend's code typed at sign-up is used first.
   useEffect(() => {
     if (!authUser) return;
     const userId = authUser.id;
     let cancelled = false;
-    // The trial first: the gift month is added after this phone's free week.
-    askTrial()
-      .then(() => claimGift(userId))
-      .then((g) => {
-        if (cancelled) return;
-        setNow(appNow());
-        if (giftActive(g, appNow()) && loadSavedGift()?.userId !== userId) setGiftToast(true);
-        setGift(g);
-        saveGift(g);
-      })
+    const load = async () => {
+      // The trial first: free time is added after this phone's free week.
+      await askTrial();
+      const code = loadPendingInvite();
+      if (code) {
+        const result = await redeemInvite(code);
+        if (result !== "error") savePendingInvite("");
+        if (result !== "ok" && result !== "error") setGiftToast(inviteResultText(result, language));
+      }
+      const a = await askPlusAccount(userId);
+      // The server reports started days only once, so they are announced even if a newer check runs.
+      if (a.daysStarted > 0)
+        setGiftToast(language === "tr" ? `Davet ödülün geldi: +${a.daysStarted} gün Plus!` : `Invite reward: +${a.daysStarted} days of Plus!`);
+      if (cancelled) return;
+      setNow(appNow());
+      if (a.daysStarted === 0 && giftActive(a.gift, appNow()) && loadSavedGift()?.userId !== userId)
+        setGiftToast(language === "tr" ? "Hediye Kaydırak Plus'ın açık!" : "Your free Kaydırak Plus is on!");
+      setGift(a.gift);
+      saveGift(a.gift);
+      setInvite(a.invite);
+      setDaysWaiting(a.daysWaiting);
+    };
+    load()
       .catch((err) => {
         // offline: keep the remembered gift, but only for the same account
         console.warn("Hediye Plus sorulamadı", err);
@@ -327,7 +348,7 @@ export default function App() {
   useEffect(() => {
     if (!visibleNote) return;
     const timer = setTimeout(() => {
-      if (visibleNote === "gift") setGiftToast(false);
+      if (visibleNote === "gift") setGiftToast(null);
       else
         setShownNotes((cur) => {
           const next = [...cur, visibleNote];
@@ -338,7 +359,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [visibleNote]);
   const plusNoteText = {
-    gift: language === "tr" ? "1 aylık Kaydırak Plus hediyen açıldı!" : "Your free month of Kaydırak Plus is on!",
+    gift: giftToast,
     start: language === "tr" ? `İlk ${trial?.days ?? 7} gün Kaydırak Plus bizden!` : `Your first ${trial?.days ?? 7} days of Kaydırak Plus are on us!`,
     last: language === "tr" ? "Ücretsiz Plus denemenin son günü" : "Last day of your free Plus trial",
     ended: language === "tr" ? "Plus denemen bitti. Planlar Profil'de." : "Your Plus trial ended. Plans are in Profile."
@@ -567,6 +588,7 @@ export default function App() {
             onShowGuide={() => setShowOnboarding(true)}
             isPlus={isPlus}
             onOpenPlus={() => setShowPlus(true)}
+            onOpenInvite={() => setShowInvite(true)}
             giftOffer={!boughtPlus && !hasGift && !authUser && giftLeft > 0}
             trialDaysLeft={!boughtPlus && !hasGift && hasTrial && trial ? trialDaysLeft(trial, now) : null}
             account={authUser ? { name: displayNameOf(authUser), email: authUser.email ?? "" } : null}
@@ -727,6 +749,25 @@ export default function App() {
             }}
             onPlusChange={setBoughtPlus}
             onClose={() => setShowPlus(false)}
+          />
+        )}
+
+        {!showSplash && showInvite && (
+          <InviteSheet
+            language={language}
+            signedIn={authUser !== null}
+            invite={invite}
+            daysWaiting={daysWaiting}
+            onSignUp={() => {
+              setShowInvite(false);
+              setAuthScreen({ mode: "signup", firstRun: false });
+            }}
+            onRedeem={async (code) => {
+              const result = await redeemInvite(code);
+              if (result === "ok") setVisit((v) => v + 1);
+              return result;
+            }}
+            onClose={() => setShowInvite(false)}
           />
         )}
 

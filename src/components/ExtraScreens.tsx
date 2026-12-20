@@ -1,6 +1,6 @@
 import AccountSection from "./AccountSection";
 import React, { useState, useMemo } from "react";
-import { Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell } from "lucide-react";
+import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
@@ -131,6 +131,7 @@ interface ProfileScreenProps {
   onShowGuide?: () => void;
   isPlus?: boolean;
   onOpenPlus?: () => void;
+  onOpenInvite?: () => void;
   giftOffer?: boolean;
   trialDaysLeft?: number | null; // the free first week is running
   account?: { name: string; email: string } | null;
@@ -148,6 +149,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onShowGuide,
   isPlus = false,
   onOpenPlus,
+  onOpenInvite,
   giftOffer = false,
   trialDaysLeft = null,
   account = null,
@@ -319,6 +321,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   ? (language === "tr" ? "Kaydırak Plus: ilk 100 kişiye 1 ay hediye" : "Kaydırak Plus: 1 month free for the first 100")
                   : (language === "tr" ? "Kaydırak Plus: reklamsız kaydır" : "Kaydırak Plus: swipe with no ads")}
             </span>
+          </span>
+          <ChevronRight size={18} color="var(--text-light)" />
+        </button>
+      )}
+      {onOpenInvite && (
+        <button className="setting-card guide-link" onClick={onOpenInvite}>
+          <span className="setting-info">
+            <span className="setting-icon" style={{ color: "#B7791F", backgroundColor: "#FDF3D7" }}>
+              <Gift size={18} />
+            </span>
+            <span className="setting-title">{language === "tr" ? "Arkadaşını davet et, 1 ay Plus kazan" : "Invite a friend, get 1 month of Plus"}</span>
           </span>
           <ChevronRight size={18} color="var(--text-light)" />
         </button>

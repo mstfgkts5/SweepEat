@@ -2520,6 +2520,73 @@ body {
   margin-bottom: 14px;
 }
 
+.invite-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px;
+  border: 2px dashed #D4A017;
+  border-radius: 16px;
+  background: #FDF3D7;
+  color: #1D2D44;
+  font-size: 13px;
+}
+
+.invite-code strong {
+  font-size: 32px;
+  letter-spacing: 5px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.invite-share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.invite-form label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1D2D44;
+}
+
+.invite-form div {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.invite-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 17px;
+  letter-spacing: 3px;
+}
+
+.invite-form button {
+  min-height: 46px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 14px;
+  background: #1D2D44;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.invite-form button:disabled {
+  opacity: 0.45;
+}
+
 .gift-toast {
   font-size: 14px;
   width: max-content;
