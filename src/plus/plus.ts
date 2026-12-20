@@ -4,7 +4,7 @@
 // Play Console must have two products:
 //   1. Subscription "kaydirak_plus" with three auto-renewing base plans:
 //        "aylik"     every 1 month
-//        "uc_aylik"  every 3 months
+//        "uc-aylik"  every 3 months (Play allows no "_" in base plan IDs)
 //        "yillik"    every 12 months
 //   2. One-time (in-app) product "kaydirak_plus_omur_boyu": lifetime, never expires.
 // Prices are set in Play Console; the app shows whatever Play returns, in the user's
@@ -21,6 +21,13 @@ export const PLUS_LIFETIME_ID = "kaydirak_plus_omur_boyu";
 export const PLUS_PLANS = ["aylik", "uc_aylik", "yillik", "omur_boyu"] as const;
 export type PlusPlanId = (typeof PLUS_PLANS)[number];
 const SUB_PLANS: PlusPlanId[] = ["aylik", "uc_aylik", "yillik"];
+
+// Base plan ID in Play Console for each subscription plan.
+export const BASE_PLAN_ID: Record<Exclude<PlusPlanId, "omur_boyu">, string> = {
+  aylik: "aylik",
+  uc_aylik: "uc-aylik",
+  yillik: "yillik"
+};
 
 // How many months one payment covers; null for lifetime.
 export const PLAN_MONTHS: Record<PlusPlanId, number | null> = {
@@ -138,7 +145,7 @@ export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   for (const id of SUB_PLANS) {
     // On Android a subscription's `identifier` is the base plan ID; one entry per offer.
     // Prefer the base offer (the plain recurring price).
-    const offers = subs.products.filter((p) => p.identifier === id);
+    const offers = subs.products.filter((p) => p.identifier === BASE_PLAN_ID[id as keyof typeof BASE_PLAN_ID]);
     const base = offers.find((p) => !p.introductoryPrice) ?? offers[0];
     if (base)
       plans.push({
@@ -164,7 +171,7 @@ export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
     await np.purchaseProduct({
       productIdentifier: PLUS_PRODUCT_ID,
       productType: SUBS,
-      planIdentifier: plan.planId,
+      planIdentifier: BASE_PLAN_ID[plan.planId],
       ...(plan.offerToken ? { offerToken: plan.offerToken } : {})
     });
   }
