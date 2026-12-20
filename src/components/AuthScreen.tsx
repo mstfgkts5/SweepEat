@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Mail, Lock, User as UserIcon, Eye, EyeOff } from "lucide-react";
+import { X, Gift, Mail, Lock, User as UserIcon, Eye, EyeOff } from "lucide-react";
 import {
   authErrorText,
   googleEnabled,
@@ -17,6 +17,8 @@ interface AuthScreenProps {
   initialMode?: AuthMode;
   // First run: "Misafir olarak devam et". Opened from Profile: a close button.
   firstRun: boolean;
+  // Places are left in the "first 100 people" campaign.
+  giftOffer?: boolean;
   onClose: () => void;
 }
 
@@ -52,6 +54,7 @@ const TEXT = {
     close: "Kapat",
     nameMissing: "Adını yaz.",
     pwShort: "Şifre en az 8 karakter olmalı.",
+    gift: "İlk 100 yeni hesaba 1 ay Kaydırak Plus hediye. Kart gerekmez, süre bitince kendiliğinden kapanır.",
     terms: "Hesap oluşturarak; adın, e-postan ve uygulama ayarlarının hesabında saklanmasını kabul edersin. Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin."
   },
   en: {
@@ -85,6 +88,7 @@ const TEXT = {
     close: "Close",
     nameMissing: "Enter your name.",
     pwShort: "The password needs at least 8 characters.",
+    gift: "The first 100 new accounts get 1 month of Kaydırak Plus free. No card needed; it ends by itself.",
     terms: "By creating an account you agree that your name, e-mail and app settings are stored with your account. Delete it any time in Profile > Delete account."
   }
 };
@@ -98,7 +102,7 @@ const GoogleMark = () => (
   </svg>
 );
 
-const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin", firstRun, onClose }) => {
+const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin", firstRun, giftOffer = false, onClose }) => {
   const t = TEXT[language];
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -177,6 +181,12 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
       <div className="auth-body">
         <h2 className="auth-title">{title}</h2>
         <p className="auth-lead">{mode === "reset" ? t.resetLead : mode === "newPassword" ? "" : t.lead}</p>
+
+        {giftOffer && mode === "signup" && (
+          <p className="gift-note">
+            <Gift size={20} /> <span>{t.gift}</span>
+          </p>
+        )}
 
         {showGoogle && (
           <>

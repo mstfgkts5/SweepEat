@@ -2463,6 +2463,68 @@ body {
   color: #5A6A80;
 }
 
+.plus-active-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* "First 100 people: 1 month of Plus free" */
+.gift-card,
+.gift-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #FDF3D7;
+  color: #1D2D44;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gift-card strong,
+.gift-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gift-card strong {
+  font-size: 16px;
+}
+
+.gift-card svg,
+.gift-note svg {
+  color: #B7791F;
+  flex-shrink: 0;
+}
+
+.gift-card p {
+  margin: 6px 0 10px;
+}
+
+.gift-card button {
+  width: 100%;
+  min-height: 46px;
+  border: none;
+  border-radius: 14px;
+  background: #1D2D44;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gift-note {
+  margin-bottom: 14px;
+}
+
+.gift-toast {
+  font-size: 14px;
+  width: max-content;
+}
+
 /* Sign-in / sign-up screen (optional account) */
 .auth-screen {
   position: fixed;
