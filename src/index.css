@@ -1796,10 +1796,6 @@ body {
   background-color: var(--accent-orange-light);
   color: var(--accent-text);
 }
-.restaurant-match-chip.general {
-  background-color: #EEF0F3;
-  color: var(--text-secondary);
-}
 .restaurant-city-note {
   color: var(--accent-text);
 }

@@ -95,7 +95,7 @@ export const translations = {
     winnerSearchBtn: "Haritada Ara",
     winnerReturnBtn: "Keşfetmeye Geri Dön",
     winnerTabCommentary: "Hakem Yorumu",
-    winnerTabRestaurants: "En İyi 5 Restoran",
+    winnerTabRestaurants: "Önerilen Restoranlar",
     winnerNoRestaurants: "Bu ilde uygun mekan bulunamadı.",
     winnerGoogleMapBtn: "Haritada Aç"
   },
@@ -195,7 +195,7 @@ export const translations = {
     winnerSearchBtn: "Search on Maps",
     winnerReturnBtn: "Return to Exploring",
     winnerTabCommentary: "Referee Review",
-    winnerTabRestaurants: "Top 5 Restaurants",
+    winnerTabRestaurants: "Suggested Restaurants",
     winnerNoRestaurants: "No suitable places found in this city.",
     winnerGoogleMapBtn: "Open in Maps"
   }

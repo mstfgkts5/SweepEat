@@ -488,7 +488,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
     // Look up with the dish's original name: the curated restaurant lists are keyed by it.
     () =>
       generateTopRestaurants(
-        { key: dishKeyOf(champion), names: restaurantLookupNames(champion), nameEn: champion.nameEn, dishType: champion.dishType, category: champion.category },
+        { key: dishKeyOf(champion), names: restaurantLookupNames(champion), nameEn: champion.nameEn, dishType: champion.dishType, category: champion.category, isVegan: champion.isVegan },
         userCity,
         language,
         near
@@ -550,7 +550,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
           <Trophy size={13} />
           <span>
             {showsNearby
-              ? (language === "tr" ? "Yakınındaki 5 Restoran" : "5 Restaurants Near You")
+              ? (language === "tr" ? "Yakınındaki Restoranlar" : "Restaurants Near You")
               : cityCovered || showNearestList
                 ? `${t.winnerTabRestaurants} (${restaurantCity})`
                 : `${language === "tr" ? "Restoranlar" : "Restaurants"} (${userCity})`}
@@ -639,8 +639,8 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", padding: "16px 0" }}>
               <p style={{ fontSize: "13px", color: "var(--text-secondary)", textAlign: "center" }}>
                 {language === "tr"
-                  ? `${userCity} için doğrulanmış bir restoranımız yok.`
-                  : `We have no verified restaurant for ${userCity} yet.`}
+                  ? `${restaurantCity} listemizde "${champion.nameTr}" için uygun bir yer yok. Uymayan bir yer göstermek yerine haritada aramanı öneririz.`
+                  : `No place in our ${restaurantCity} list fits "${champion.nameEn}". Rather than show one that doesn't fit, we suggest searching the map.`}
               </p>
               <button
                 className="restaurant-maps-btn"
@@ -675,9 +675,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
                   <span className={`restaurant-match-chip ${rest.match}`}>
                     {rest.match === "dish"
                       ? language === "tr" ? "Bu yemekle bilinir" : "Known for this dish"
-                      : rest.match === "kind"
-                        ? language === "tr" ? "Benzer mutfak" : "Similar cuisine"
-                        : language === "tr" ? "Genel öneri" : "General pick"}
+                      : language === "tr" ? "Bu tür yemekler yapar" : "Serves this kind of food"}
                   </span>
                   <div className="restaurant-meta-detail">
                     {rest.distanceKm !== undefined && (
@@ -727,6 +725,13 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
                 </button>
               </div>
             ))}
+            {/* We list only places that fit the dish, so a short list gets a way to find more. */}
+            {restaurants.length < 5 && (
+              <button className="restaurant-maps-btn" style={{ alignSelf: "center", marginTop: "8px" }} onClick={searchDishOnMaps}>
+                <MapPin size={11} />
+                <span>{language === "tr" ? "Haritada daha fazla yer ara" : "Find more places on the map"}</span>
+              </button>
+            )}
             </>
           )}
         </div>

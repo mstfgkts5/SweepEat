@@ -73,8 +73,8 @@ const PAGES: Page[] = [
     key: "arena",
     title: { tr: "Lezzet Arenası'nda kararını ver", en: "Decide in the Taste Arena" },
     text: {
-      tr: "Beğendiklerin Beğenilenler sekmesinde toplanır. En az 4 yemek beğenince arenayı başlat: düellolarda seç, şampiyon kaydıraktan kayıp gelsin. Şampiyon için şehrindeki 5 restoranı gösteririz.",
-      en: "Your likes collect in the Liked tab. With 4 or more, start the arena: pick in each duel and the champion slides in. We then show 5 restaurants in your city."
+      tr: "Beğendiklerin Beğenilenler sekmesinde toplanır. En az 4 yemek beğenince arenayı başlat: düellolarda seç, şampiyon kaydıraktan kayıp gelsin. Şampiyon için şehrindeki restoranları gösteririz.",
+      en: "Your likes collect in the Liked tab. With 4 or more, start the arena: pick in each duel and the champion slides in. We then show restaurants in your city that serve it."
     },
     art: <IconArt icon={<Swords size={44} />} tone="navy" />
   },
