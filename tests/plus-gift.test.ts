@@ -16,8 +16,8 @@ test("the gift month counts as Plus until its end date, then stops by itself", a
   const gift = { userId: "u", endsAt: "2027-01-19T12:00:00Z" };
   assert.equal(giftActive(gift, Date.parse("2027-01-19T11:59:00Z")), true);
   assert.equal(giftActive(gift, Date.parse("2027-01-19T12:00:00Z")), false);
-  assert.equal(giftActive(null), false);
-  assert.equal(giftActive({ userId: "u", endsAt: "bozuk" }), false);
+  assert.equal(giftActive(null, 0), false);
+  assert.equal(giftActive({ userId: "u", endsAt: "bozuk" }, 0), false);
   assert.equal(giftEndText(gift, "tr"), "19 Ocak 2027");
 });
 

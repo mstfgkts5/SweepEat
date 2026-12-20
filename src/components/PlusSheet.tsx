@@ -12,11 +12,13 @@ import {
   type PlusPlanId
 } from "../plus/plus";
 import { GIFT_PEOPLE, giftEndText, type PlusGift } from "../plus/gift";
+import type { PlusTrial } from "../plus/trial";
 
 interface PlusSheetProps {
   language: "tr" | "en";
   isPlus: boolean; // bought on Google Play
   gift: PlusGift | null; // a running free month
+  trial: PlusTrial | null; // the running free first week
   giftLeft: number; // places left in the campaign for someone without an account
   onSignUp: () => void;
   onPlusChange: (on: boolean) => void;
@@ -50,7 +52,9 @@ const TEXT = {
     active: "Kaydırak Plus üyesisin. Teşekkürler!",
     manage: "Aboneliği yönet",
     giftActive: (d: string) => `Hediye Kaydırak Plus'ın ${d} tarihine kadar açık.`,
-    giftActiveNote: "Süre bitince kendiliğinden kapanır, senden ücret alınmaz.",
+    trialActive: (d: string) => `Ücretsiz Plus denemen ${d} tarihine kadar açık.`,
+    giftActiveNote: "Süre bitince kendiliğinden kapanır, senden ücret alınmaz. Aşağıdan bir plan alırsan o plan hemen başlar.",
+    giftAfterTrial: (n: number) => `${n} günlük denemen bitince başlar.`,
     giftTitle: "İlk 100 kişiye 1 ay hediye",
     giftText: (n: number) => `Ücretsiz hesap aç, 1 ay Plus'ı dene. Kart gerekmez, süre bitince kendiliğinden kapanır. Kişi başı bir kez; ${GIFT_PEOPLE} kişiden ${n} yer kaldı.`,
     giftCta: "Hesap aç, hediyeni al",
@@ -82,7 +86,9 @@ const TEXT = {
     active: "You are a Kaydırak Plus member. Thank you!",
     manage: "Manage subscription",
     giftActive: (d: string) => `Your free Kaydırak Plus is on until ${d}.`,
-    giftActiveNote: "It ends by itself and you are not charged.",
+    trialActive: (d: string) => `Your free Plus trial is on until ${d}.`,
+    giftActiveNote: "It ends by itself and you are not charged. If you buy a plan below, it starts right away.",
+    giftAfterTrial: (n: number) => `It starts when your ${n}-day trial ends.`,
     giftTitle: "1 month free for the first 100 people",
     giftText: (n: number) => `Create a free account and try Plus for 1 month. No card needed; it ends by itself. Once per person; ${n} of ${GIFT_PEOPLE} places left.`,
     giftCta: "Create account, get the gift",
@@ -90,7 +96,7 @@ const TEXT = {
   }
 };
 
-const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, giftLeft, onSignUp, onPlusChange, onClose }) => {
+const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, trial, giftLeft, onSignUp, onPlusChange, onClose }) => {
   const t = TEXT[language];
   const supported = plusSupported();
   const [plans, setPlans] = useState<PlusPlan[] | null>(null);
@@ -162,9 +168,9 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, giftLeft,
           ))}
         </ul>
 
-        {gift && !isPlus && (
+        {(gift ?? trial) && !isPlus && (
           <p className="plus-active">
-            {t.giftActive(giftEndText(gift, language))} <span className="plus-active-note">{t.giftActiveNote}</span>
+            {gift ? t.giftActive(giftEndText(gift, language)) : trial && t.trialActive(giftEndText(trial, language))} <span className="plus-active-note">{t.giftActiveNote}</span>
           </p>
         )}
 
@@ -173,7 +179,9 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, giftLeft,
             <strong>
               <Gift size={20} /> {t.giftTitle}
             </strong>
-            <p>{t.giftText(giftLeft)}</p>
+            <p>
+              {t.giftText(giftLeft)} {trial && t.giftAfterTrial(trial.days)}
+            </p>
             <button onClick={onSignUp}>{t.giftCta}</button>
           </div>
         )}

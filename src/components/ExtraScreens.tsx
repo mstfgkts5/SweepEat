@@ -132,6 +132,7 @@ interface ProfileScreenProps {
   isPlus?: boolean;
   onOpenPlus?: () => void;
   giftOffer?: boolean;
+  trialDaysLeft?: number | null; // the free first week is running
   account?: { name: string; email: string } | null;
   onSignIn?: () => void;
   onSignUp?: () => void;
@@ -148,6 +149,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   isPlus = false,
   onOpenPlus,
   giftOffer = false,
+  trialDaysLeft = null,
   account = null,
   onSignIn,
   onSignUp,
@@ -309,7 +311,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <Crown size={18} />
             </span>
             <span className="setting-title">
-              {isPlus
+              {trialDaysLeft !== null
+                ? (language === "tr" ? `Ücretsiz Plus denemesi: ${trialDaysLeft} gün kaldı` : `Free Plus trial: ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left`)
+                : isPlus
                 ? (language === "tr" ? "Kaydırak Plus üyesisin" : "You are a Kaydırak Plus member")
                 : giftOffer
                   ? (language === "tr" ? "Kaydırak Plus: ilk 100 kişiye 1 ay hediye" : "Kaydırak Plus: 1 month free for the first 100")
