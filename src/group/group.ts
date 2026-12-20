@@ -116,7 +116,7 @@ export const groupErrorText = (err: unknown, language: "tr" | "en"): string => {
   if (msg.includes("need_two")) return tr ? "Başlatmak için en az 2 kişi gerekli." : "At least 2 people are needed to start.";
   if (msg.includes("bad_name")) return tr ? "Adını yaz (en fazla 30 karakter)." : "Enter your name (30 characters max).";
   if (msg.includes("not_member")) return tr ? "Bu masanın süresi doldu." : "This table has expired.";
-  if (msg.includes("failed to fetch") || msg.includes("network")) return tr ? "İnternet bağlantısı yok gibi görünüyor." : "You seem to be offline.";
+  if (msg.includes("failed to fetch") || msg.includes("network")) return tr ? "Sunucuya ulaşılamadı. İnternetini kontrol et; internetin varsa biraz sonra tekrar dene." : "Could not reach the server. Check your internet; if it works, try again a little later.";
   return tr ? "Bir şeyler ters gitti. Tekrar dene." : "Something went wrong. Please try again.";
 };
 
