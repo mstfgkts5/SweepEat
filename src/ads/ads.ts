@@ -32,6 +32,8 @@ export const adsSupported = (): boolean => Capacitor.isNativePlatform();
 export const adDue = (swipesSinceAd: number, every = AD_EVERY): boolean => every > 0 && swipesSinceAd >= every;
 
 let ready: Promise<boolean> | null = null;
+// Google says users must be able to change their ad choices (EU and similar places).
+let privacyOptionsRequired = false;
 
 // Ask for privacy consent (Google's form, only where the law requires it, e.g. the EU),
 // then start the AdMob SDK. Resolves false when ads cannot be shown; the app keeps working.
@@ -45,6 +47,7 @@ export const prepareAds = (): Promise<boolean> => {
       if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
         consent = await AdMob.showConsentForm();
       }
+      privacyOptionsRequired = consent.privacyOptionsRequirementStatus === "REQUIRED";
       if (!consent.canRequestAds) return false;
       await AdMob.initialize();
       return true;
@@ -55,6 +58,13 @@ export const prepareAds = (): Promise<boolean> => {
     }
   })();
   return ready;
+};
+
+// Should Profile offer the ad choices screen? Only where Google says it is needed.
+export const adPrivacyOptionsNeeded = async (): Promise<boolean> => {
+  if (!adsSupported()) return false;
+  await prepareAds();
+  return privacyOptionsRequired;
 };
 
 // Privacy choices screen (Profile), for users who want to change their ad consent.

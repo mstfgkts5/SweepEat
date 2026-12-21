@@ -1,6 +1,6 @@
 import AccountSection from "./AccountSection";
-import React, { useState, useMemo } from "react";
-import { Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell, Shield } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
@@ -14,6 +14,8 @@ import { hasRequestedCity, requestCity } from "../data/cityRequest";
 import { restaurantLookupNames, dishKeyOf, filterByCourse } from "../data/allFood";
 import type { Course } from "../data/allFood";
 import CourseToggle from "./CourseToggle";
+import { adPrivacyOptionsNeeded, showAdPrivacyOptions } from "../ads/ads";
+import { WEB_APP_URL } from "../account/account";
 import Recommendations from "./Recommendations";
 
 // ==========================================
@@ -131,6 +133,7 @@ interface ProfileScreenProps {
   onShowGuide?: () => void;
   isPlus?: boolean;
   onOpenPlus?: () => void;
+  onOpenInvite?: () => void;
   giftOffer?: boolean;
   trialDaysLeft?: number | null; // the free first week is running
   account?: { name: string; email: string } | null;
@@ -148,6 +151,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onShowGuide,
   isPlus = false,
   onOpenPlus,
+  onOpenInvite,
   giftOffer = false,
   trialDaysLeft = null,
   account = null,
@@ -157,6 +161,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onDeleteAccount
 }) => {
   const t = translations[language];
+  // Ad choices row only where Google requires one (e.g. the EU).
+  const [adChoices, setAdChoices] = useState(false);
+  useEffect(() => {
+    let live = true;
+    adPrivacyOptionsNeeded().then((need) => { if (live) setAdChoices(need); });
+    return () => { live = false; };
+  }, []);
 
   const getPersonaDesc = (persona: string) => {
     switch (persona) {
@@ -323,6 +334,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <ChevronRight size={18} color="var(--text-light)" />
         </button>
       )}
+      {onOpenInvite && (
+        <button className="setting-card guide-link" onClick={onOpenInvite}>
+          <span className="setting-info">
+            <span className="setting-icon" style={{ color: "#B7791F", backgroundColor: "#FDF3D7" }}>
+              <Gift size={18} />
+            </span>
+            <span className="setting-title">{language === "tr" ? "Arkadaşını davet et, 1 ay Plus kazan" : "Invite a friend, get 1 month of Plus"}</span>
+          </span>
+          <ChevronRight size={18} color="var(--text-light)" />
+        </button>
+      )}
       {onShowGuide && (
         <button className="setting-card guide-link" onClick={onShowGuide}>
           <span className="setting-info">
@@ -330,6 +352,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <BookOpen size={18} />
             </span>
             <span className="setting-title">{language === "tr" ? "Kullanım rehberini göster" : "Show the how-to guide"}</span>
+          </span>
+          <ChevronRight size={18} color="var(--text-light)" />
+        </button>
+      )}
+
+      <a className="setting-card guide-link" href={`${WEB_APP_URL}gizlilik.html`} target="_blank" rel="noopener noreferrer">
+        <span className="setting-info">
+          <span className="setting-icon" style={{ color: "var(--text-secondary)", backgroundColor: "var(--bg-light, #EEF1F5)" }}>
+            <Shield size={18} />
+          </span>
+          <span className="setting-title">{language === "tr" ? "Gizlilik politikası" : "Privacy policy"}</span>
+        </span>
+        <ChevronRight size={18} color="var(--text-light)" />
+      </a>
+      {adChoices && (
+        <button className="setting-card guide-link" onClick={() => void showAdPrivacyOptions()}>
+          <span className="setting-info">
+            <span className="setting-icon" style={{ color: "var(--text-secondary)", backgroundColor: "var(--bg-light, #EEF1F5)" }}>
+              <Shield size={18} />
+            </span>
+            <span className="setting-title">{language === "tr" ? "Reklam gizlilik seçenekleri" : "Ad privacy choices"}</span>
           </span>
           <ChevronRight size={18} color="var(--text-light)" />
         </button>
