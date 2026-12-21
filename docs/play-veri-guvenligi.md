@@ -1,6 +1,8 @@
 # Play Console – Veri güvenliği cevapları (Kaydırak 1.4.4)
 
-Play Console > Uygulama içeriği > Veri güvenliği. Şu anki yayındaki cevap "hiçbir veri toplanmıyor"; bu yanlış, aşağıdakiyle değiştirilmeli.
+Play Console > Uygulama içeriği > Veri güvenliği.
+
+Durum (21.12.2026): Console'daki form zaten doldurulmuş ve 1.4.3 ile birlikte incelemede (Ad, E-posta, Kullanıcı kimlikleri, Yaklaşık konum, Uygulama işlemleri, Diğer işlemler, Kilitlenme günlükleri, Teşhisler, Cihaz kimlikleri). Mağazadaki "veri toplanmıyor" yazısı inceleme bitince düzelir. Satın alma geçmişi işaretli değil: satın almayı Google Play yürütüyor, Kaydırak sunucusu satın alma kaydı tutmuyor. Aşağıdaki tablo ileride kontrol için.
 Gizlilik politikası adresi: https://mstfgkts5.github.io/SweepEat/gizlilik.html
 
 ## Genel sorular
