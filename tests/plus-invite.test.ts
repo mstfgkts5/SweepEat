@@ -19,8 +19,8 @@ test("an invite code is read however it is typed", async () => {
 
 test("the server's answer becomes the invite card, and the message carries code and link", async () => {
   const { inviteFromAnswer, inviteMessage, PLAY_URL } = await load();
-  const invite = inviteFromAnswer({ invite: { code: "KBX7M2", friends: 2, max: 10, days: 30, friend_days: 7, can_use_code: false } });
-  assert.deepEqual(invite, { code: "KBX7M2", friends: 2, max: 10, days: 30, friendDays: 7, canUseCode: false });
+  const invite = inviteFromAnswer({ invite: { code: "KBX7M2", friends: 2, max: 3, days: 30, friend_days: 7, can_use_code: false } });
+  assert.deepEqual(invite, { code: "KBX7M2", friends: 2, max: 3, days: 30, friendDays: 7, canUseCode: false });
   assert.equal(inviteFromAnswer({ status: "not_eligible" }), null);
   assert.equal(inviteFromAnswer({ invite: null }), null);
   for (const lang of ["tr", "en"] as const) {
