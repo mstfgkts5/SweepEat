@@ -2187,6 +2187,12 @@ body {
   box-shadow: 0 8px 20px rgba(230, 57, 70, 0.3);
   cursor: pointer;
 }
+a.guide-link {
+  text-decoration: none;
+  color: inherit;
+  box-sizing: border-box;
+}
+
 .guide-link {
   width: 100%;
   display: flex;
