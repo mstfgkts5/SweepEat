@@ -49,6 +49,22 @@ Apple'da Google Play'deki "base plan" yok: her plan ayrı bir ürün. Kimlikler 
    Services ID ve gizli anahtar (secret key) gerekmez; web'de Apple düğmesi yok.)
 3. Kaydet. Bu yapılmadan iPhone'da "Apple ile devam et" hata verir.
 
+### Hesap silinince Apple jetonunun iptali
+
+Apple, "Apple ile giriş" yapan biri hesabını silince Apple jetonlarının iptal edilmesini istiyor.
+Kod hazır (`supabase/functions/delete-account/apple.ts`). Hesap silinirken iPhone Apple onay ekranını
+açar, sunucu da jetonu iptal eder. Senin yapacakların:
+
+1. developer.apple.com > Certificates, IDs & Profiles > **Keys > +**: bir ad ver, **Sign in with Apple**'ı
+   işaretle, Configure'da uygulamanın App ID'sini seç, kaydet ve `.p8` dosyasını indir.
+   Bu dosya yalnızca bir kez indirilebilir; güvenli bir yerde sakla, repoya koyma ve kimseyle paylaşma.
+2. Supabase > **Edge Functions > Secrets** bölümüne üç gizli değer ekle:
+   - `APPLE_TEAM_ID`: Apple Developer sayfasının sağ üstündeki 10 karakterlik Team ID
+   - `APPLE_KEY_ID`: az önce oluşturduğun anahtarın Key ID'si
+   - `APPLE_PRIVATE_KEY`: `.p8` dosyasının tüm içeriği (BEGIN ve END satırları dahil)
+3. `delete-account` fonksiyonunun yeni hâli Supabase'e yüklenmeli (`index.ts` ve `apple.ts` birlikte).
+   Bu değerler girilmezse hesap yine silinir, yalnızca Apple jetonu iptal edilmez.
+
 ## 5. AdMob'da iOS uygulaması
 
 1. AdMob > **Apps > Add app** > iOS > "Kaydırak" (henüz mağazada değil dersen elle eklenir).
@@ -102,7 +118,5 @@ Xcode açılınca:
 - iPhone'da 7 günlük deneme cihazın "bu geliştiriciye özel kimliğine" bağlı. Kullanıcı Kaydırak'ı silip
   yeniden kurarsa (başka uygulaman olmadığı için) yeni kimlik alır ve deneme tekrar başlayabilir.
   Gerekirse ileride kimlik Keychain'de saklanarak çözülebilir.
-- Apple ile giriş yapan bir kullanıcı hesabını silince, Apple'ın önerdiği "Apple jetonunu iptal etme"
-  (token revoke) adımı sunucuda yapılmıyor. İnceleme bunu sorarsa `delete-account` fonksiyonuna eklenmeli.
 - Google ile giriş şu an kodda kapalı (`GOOGLE_WEB_CLIENT_ID` boş). Açılırsa iPhone için ayrıca
   bir iOS OAuth istemci kimliği ve `Info.plist`'e URL şeması gerekir.

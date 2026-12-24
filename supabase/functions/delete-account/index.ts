@@ -2,7 +2,20 @@
 // The caller is identified only by their own session token; the service-role key never
 // leaves the server. Deleting the auth user also deletes public.user_state (on delete cascade).
 // Plain fetch calls to Supabase Auth, no npm packages.
+// Accounts made with Sign in with Apple: the app sends a fresh Apple authorization code
+// ({ apple_code }) and the user's Apple tokens are revoked first (apple.ts).
+// Deploy both files (index.ts and apple.ts).
 // Deployed to the Supabase project "Kaydirak" with JWT verification on.
+
+import { APPLE_BUNDLE_ID, appleIdentityOf, revokeAppleTokens, type AppleKeys } from "./apple.ts";
+
+const appleKeys = (): AppleKeys | null => {
+  const teamId = Deno.env.get("APPLE_TEAM_ID");
+  const keyId = Deno.env.get("APPLE_KEY_ID");
+  const privateKey = Deno.env.get("APPLE_PRIVATE_KEY");
+  if (!teamId || !keyId || !privateKey) return null;
+  return { teamId, keyId, privateKey, clientId: Deno.env.get("APPLE_CLIENT_ID") || APPLE_BUNDLE_ID };
+};
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +43,15 @@ Deno.serve(async (req) => {
   if (!who.ok) return json({ error: "invalid_session" }, 401);
   const user = await who.json();
   if (!user?.id) return json({ error: "invalid_session" }, 401);
+
+  // Sign in with Apple: revoke the user's Apple tokens. The account is deleted either way.
+  const appleUserId = appleIdentityOf(user);
+  if (appleUserId) {
+    const body = await req.json().catch(() => ({}));
+    const code = typeof body?.apple_code === "string" ? body.apple_code : null;
+    const result = await revokeAppleTokens(code, appleUserId, appleKeys());
+    if (result !== "revoked") console.warn("apple tokens not revoked:", result);
+  }
 
   // Delete exactly that user.
   const del = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {

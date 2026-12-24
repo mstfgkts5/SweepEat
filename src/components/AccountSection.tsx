@@ -60,8 +60,9 @@ const AccountSection: React.FC<AccountSectionProps> = ({ language, account, onSi
       await onDeleteAccount();
       setConfirming(false);
       setNote(t.deleted);
-    } catch {
-      setNote(t.delFailed);
+    } catch (err) {
+      // Closing Apple's confirmation sheet (iPhone, Apple accounts) just cancels: no error shown.
+      if (!/cancel|1001/i.test((err as { message?: string })?.message ?? "")) setNote(t.delFailed);
     } finally {
       setBusy(false);
     }

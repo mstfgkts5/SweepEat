@@ -44,3 +44,11 @@ test("Apple's name is kept only when Apple shares it", async () => {
   assert.equal(appleDisplayName(undefined), "");
   assert.equal(appleEnabled(), false, "no Apple button outside the iPhone app");
 });
+
+test("only Apple accounts are asked for Apple's confirmation before deletion", async () => {
+  const { hasAppleIdentity } = await load();
+  assert.equal(hasAppleIdentity({ identities: [{ provider: "email" }, { provider: "apple" }] }), true);
+  assert.equal(hasAppleIdentity({ identities: [{ provider: "google" }] }), false);
+  assert.equal(hasAppleIdentity({ identities: null }), false);
+  assert.equal(hasAppleIdentity(null), false);
+});

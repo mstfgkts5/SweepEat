@@ -166,9 +166,33 @@ export const signOut = async () => {
   await supabase.auth.signOut();
 };
 
+// Was this account made with Sign in with Apple? Pure, so it can be unit tested.
+export const hasAppleIdentity = (user: { identities?: { provider?: string }[] | null } | null | undefined): boolean =>
+  Array.isArray(user?.identities) && user.identities.some((i) => i?.provider === "apple");
+
+// Apple wants the user's Apple tokens revoked when the account goes (App Review 5.1.1(v)).
+// Apple's sheet gives a fresh authorization code, which the server turns into a token and
+// revokes. Closing the sheet cancels the deletion.
+const appleCodeForDeletion = async (): Promise<string | null> => {
+  if (!appleEnabled()) return null;
+  const { data } = await supabase.auth.getUser();
+  if (!hasAppleIdentity(data.user)) return null;
+  const { SocialLogin } = await import("@capgo/capacitor-social-login");
+  appleReady ??= SocialLogin.initialize({ apple: {} });
+  await appleReady;
+  const res = await SocialLogin.login({ provider: "apple", options: { scopes: [] } });
+  // Without token exchange the plugin hands Apple's authorization code over as the access token.
+  const result = res.result as { authorizationCode?: string; accessToken?: { token?: string } | null };
+  return result.authorizationCode || result.accessToken?.token || null;
+};
+
 // Deletes the account and everything stored with it on the server. Cannot be undone.
 export const deleteAccount = async () => {
-  const { error } = await supabase.functions.invoke("delete-account", { method: "POST" });
+  const appleCode = await appleCodeForDeletion();
+  const { error } = await supabase.functions.invoke("delete-account", {
+    method: "POST",
+    ...(appleCode ? { body: { apple_code: appleCode } } : {})
+  });
   if (error) throw error;
   await supabase.auth.signOut({ scope: "local" });
 };
