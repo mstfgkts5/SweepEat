@@ -108,6 +108,15 @@ body {
   right: -10%;
 }
 
+/* On a phone the app fills the screen, so the glow has nothing to sit beside. Android's WebView
+   also drew these two blurred circles over the app, tinting every page pink at the top and
+   peach at the bottom (December 2026), so they are left out below desktop width. */
+@media (max-width: 520px) {
+  .page-bg-decor {
+    display: none;
+  }
+}
+
 /* Full-screen App Shell: fills the device screen, capped to a phone-width column on desktop */
 .app-shell {
   position: relative;
@@ -120,9 +129,9 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 1;
-  padding-top: env(safe-area-inset-top);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
 
 @media (min-width: 521px) {
@@ -240,10 +249,14 @@ body {
 }
 
 /* Header on main screens */
+/* Three columns with equal sides, so the name stays in the middle however long the city is. */
+/* Safe areas: Capacitor (SystemBars) puts the real status and navigation bar sizes in
+   --safe-area-inset-*. Android WebViews older than 140 report env(safe-area-inset-*) as 0, so
+   on those phones the app slid under both bars (December 2026); every rule reads the variable first. */
 .app-header {
   padding: 8px 20px 12px 20px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   background-color: var(--card-white);
   border-bottom: 1px solid rgba(229, 231, 235, 0.5);
@@ -251,6 +264,8 @@ body {
 }
 
 .location-badge {
+  justify-self: start;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -279,6 +294,7 @@ body {
 }
 
 .header-action-btn {
+  justify-self: end;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -300,13 +316,13 @@ body {
 
 /* Bottom Navigation Bar */
 .bottom-nav {
-  height: calc(72px + env(safe-area-inset-bottom));
+  height: calc(72px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   background-color: var(--card-white);
   border-top: 1px solid var(--border-color);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   z-index: 5;
 }
 
@@ -665,14 +681,15 @@ body {
   transform: scale(0.95);
 }
 
+/* "Pass" is as much a choice as "like": the brand navy, so it no longer looks switched off. */
 .control-btn.dislike {
-  background-color: #E3E6EA;
-  color: #8A94A3;
-  box-shadow: none;
+  background-color: var(--navy);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(29, 45, 68, 0.28);
 }
 
 .control-btn.dislike:hover {
-  background-color: #D7DBE1;
+  background-color: var(--navy-deep);
 }
 
 .control-btn.like {
@@ -1812,7 +1829,7 @@ body {
 /* Detected-province toast */
 .city-toast {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 58px);
   left: 50%;
   pointer-events: none;
   transform: translateX(-50%);
@@ -2014,7 +2031,7 @@ body {
   z-index: 300;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 18px) 24px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 24px);
   background: var(--bg-phone);
   animation: ob-fade 0.3s ease-out;
 }
@@ -2616,7 +2633,7 @@ a.guide-link {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 24px max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   animation: authIn 0.25s ease-out;
 }
 
@@ -3124,7 +3141,7 @@ a.guide-link {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 20px max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   animation: authIn 0.25s ease-out;
 }
 
@@ -3401,7 +3418,7 @@ a.guide-link {
   background: #FFFFFF;
   border-top-left-radius: 28px;
   border-top-right-radius: 28px;
-  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 24px 20px max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
   gap: 12px;

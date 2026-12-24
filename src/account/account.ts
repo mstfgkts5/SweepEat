@@ -20,6 +20,15 @@ export const GOOGLE_WEB_CLIENT_ID = "";
 // Where e-mail links (confirm address, reset password) and web Google sign-in return to.
 export const WEB_APP_URL = "https://mstfgkts5.github.io/SweepEat/";
 
+// Opened from the "reset password" e-mail? Read before createClient: the client reads the
+// link's tokens and clears them from the address while it starts, and it reports
+// PASSWORD_RECOVERY before the app has started listening, so the app never saw it and the
+// new-password screen never opened (December 2026).
+const linkHash = typeof window === "undefined" ? "" : window.location.hash;
+export const openedFromRecoveryLink = /(^|[#&])type=recovery(&|$)/.test(linkHash);
+// The e-mail link was used already or is too old ("otp_expired").
+export const recoveryLinkExpired = /(^|[#&])error_code=otp_expired(&|$)/.test(linkHash);
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { App as CapApp } from "@capacitor/app";
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Gift, Compass, Heart, User, MapPin, Zap } from "lucide-react";
 import SwipeDeck from "./components/SwipeDeck";
@@ -47,7 +48,9 @@ import {
   saveRemoteState,
   mergeRecent,
   signOut,
-  deleteAccount
+  deleteAccount,
+  openedFromRecoveryLink,
+  recoveryLinkExpired
 } from "./account/account";
 
 type TabType = "explore" | "liked" | "profile";
@@ -61,7 +64,7 @@ export default function App() {
     typeof window === "undefined" ? null : readInviteCode(window.location.search)
   );
   // First-run guide (shown once after the splash; can be opened again from Profile).
-  const [showOnboarding, setShowOnboarding] = useState(() => !isOnboardingDone() && !inviteCode);
+  const [showOnboarding, setShowOnboarding] = useState(() => !isOnboardingDone() && !inviteCode && !openedFromRecoveryLink && !recoveryLinkExpired);
   // Grup Masası (each friend on their own phone).
   const [showGroup, setShowGroup] = useState(() => inviteCode !== null);
   // Drop "?masa=" from the address so a reload does not reopen the invite.
@@ -159,7 +162,11 @@ export default function App() {
   // Account (optional): Supabase session, the login screen, and settings synced to the account.
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [authScreen, setAuthScreen] = useState<{ mode: AuthMode; firstRun: boolean } | null>(null);
+  // From the reset-password e-mail: straight to "new password" (or to "send a new link"
+  // when the link is too old), before the guide or anything else.
+  const [authScreen, setAuthScreen] = useState<{ mode: AuthMode; firstRun: boolean } | null>(() =>
+    openedFromRecoveryLink ? { mode: "newPassword", firstRun: false } : recoveryLinkExpired ? { mode: "reset", firstRun: false } : null
+  );
   // The account whose saved settings have been loaded; only then are changes written back.
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
 
@@ -624,6 +631,40 @@ export default function App() {
         return null;
     }
   };
+
+  // Android back (the button, or swiping in from the screen edge): closes whatever is open on
+  // top, then goes back to Explore, and only from Explore leaves the app. Without this the
+  // gesture closed the app from any screen. The listener is added once and calls the latest
+  // version of the handler, which is refreshed after every render.
+  const goBackRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    goBackRef.current = () => {
+      if (showSplash) return;
+      if (selectedInsightItem) return setSelectedInsightItem(null);
+      if (showPlus) return setShowPlus(false);
+      if (showInvite) return setShowInvite(false);
+      if (showLocationModal) return setShowLocationModal(false);
+      if (authScreen) return closeAuthScreen();
+      if (modeIntro) return setModeIntro(null);
+      if (showGroup) return setShowGroup(false);
+      if (mealPickerOpen && meal !== null) return setMealPickerOpen(false);
+      if (isTournamentActive) return setIsTournamentActive(false);
+      if (tournamentChampion) {
+        const keepDeck = tournamentChampion.keepDeck;
+        setTournamentChampion(null);
+        if (!keepDeck) handleRestartExplore();
+        return;
+      }
+      if (activeTab !== "explore") return setActiveTab("explore");
+      void CapApp.minimizeApp();
+    };
+  });
+  useEffect(() => {
+    const handle = CapApp.addListener("backButton", () => goBackRef.current());
+    return () => {
+      void handle.then((h) => h.remove());
+    };
+  }, []);
 
   return (
     <>
