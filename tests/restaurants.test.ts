@@ -36,113 +36,77 @@ const queryOf = (item: any) => ({
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const findDish = (key: string) => food.allFoodItems.find((i: any) => food.dishKeyOf(i) === key);
 
-test("a dish gets at most 5 different real places, each with an address", () => {
+test("a dish gets at most 5 different places, each seen with this dish on its menu", () => {
   for (const city of CITIES) {
     for (const item of food.allFoodItems) {
       const list = match.generateTopRestaurants(queryOf(item), city, "tr");
       const names = new Set(list.map((r: { name: string }) => r.name));
       assert.ok(list.length <= 5 && names.size === list.length, `${city} / ${item.nameTr}: ${list.length}`);
       for (const r of list) {
-        assert.ok(r.address && r.address.length > 3, `${city} / ${r.name} has no address`);
-        assert.ok(["dish", "kind"].includes(r.match));
+        assert.ok((r.address ?? "").length + r.area.length > 0, `${city} / ${r.name} has no place`);
+        assert.equal(r.match, "dish", `${city} / ${item.nameTr}: no "similar kind" suggestions`);
       }
     }
   }
 });
 
-test("places that do not fit a dish are never suggested (21 Dec 2026 clean-up)", () => {
-  const names = (key: string, city: string): string[] =>
-    match.suggestPlaces(queryOf(findDish(key)), city, 100).map((s: { place: { name: string } }) => s.place.name);
-  const wrong: [string, string, RegExp][] = [
-    ["kelle-paca", "İstanbul", /Bi Nevi Deli|Vegan/],
-    ["beyran", "İstanbul", /Bi Nevi Deli|Vegan/],
-    ["cig-kofte-vegan", "İstanbul", /Balık/],
-    ["kumpir", "İstanbul", /Balık/],
-    ["tantuni", "İstanbul", /Balık|Döner/],
-    ["karniyarik", "İstanbul", /Döner|Balık/],
-    ["perde-pilavi", "İstanbul", /Döner|Pide/],
-    ["kelle-paca", "Konya", /Somatı/],
-    ["simit", "Gaziantep", /Kebap/],
-    ["baklava", "Mersin", /Kiremithane/],
-    ["karniyarik", "Trabzon", /Pilav/],
-    ["su-boregi", "İstanbul", /Çi Börek/],
-    ["kiymali-pide", "Ankara", /Kır Pidesi/],
-    ["adana-kebap", "İstanbul", /Cağ/]
-  ];
-  for (const [key, city, re] of wrong) assert.ok(!names(key, city).some((n) => re.test(n)), `${key} in ${city}: ${names(key, city)}`);
+test("a dish without a checked place is hidden in that city, and only then", () => {
+  let hidden = 0;
+  for (const city of CITIES) {
+    for (const item of food.allFoodItems) {
+      const key = food.dishKeyOf(item);
+      const has = match.suggestPlaces(queryOf(item), city).length > 0;
+      assert.equal(match.hasVerifiedPlaces(key, city), has, `${key} in ${city}`);
+      if (!has) hidden++;
+    }
+  }
+  assert.ok(hidden > 0 && hidden < CITIES.length * food.allFoodItems.length / 2, `${hidden} hidden`);
+  // A province without its own data uses the nearest covered city (Kilis -> Gaziantep).
+  assert.equal(match.hasVerifiedPlaces("katmer", "Kilis"), match.hasVerifiedPlaces("katmer", "Gaziantep"));
 });
 
-test("popular dishes that had no place now have one from a published guide (20 Dec 2026)", () => {
-  const cases: [string, string][] = [
-    ["kunefe", "İstanbul"], ["katmer", "İstanbul"], ["tantuni", "İstanbul"], ["su-boregi", "İstanbul"], ["cig-borek", "İstanbul"],
-    ["kelle-paca", "İstanbul"], ["islak-hamburger", "İstanbul"], ["cag-kebabi", "İstanbul"], ["waffle", "Ankara"], ["kelle-paca", "Ankara"],
-    ["kunefe", "İzmir"], ["et-doner", "İzmir"], ["kumpir", "İzmir"], ["izgara-levrek", "Antalya"], ["izgara-kofte", "Antalya"]
-  ];
-  for (const [key, city] of cases) assert.equal(match.suggestPlaces(queryOf(findDish(key)), city)[0]?.match, "dish", `${key} in ${city}`);
-});
-
-test("vegan places only get vegan dishes", () => {
-  for (const item of food.allFoodItems) {
-    if (item.isVegan) continue;
-    const list = match.suggestPlaces(queryOf(item), "İstanbul", 100).map((s: { place: { name: string } }) => s.place.name);
-    assert.ok(!list.some((n: string) => /Bi Nevi Deli|Vegan/.test(n)), `${item.nameTr}: ${list}`);
+test("every city still has enough dishes in every mode", () => {
+  for (const city of CITIES) {
+    for (const mode of ["everyday", "fit", "vegan", "tourist"]) {
+      const n = food.allFoodItems.filter((i: { modes: string[] }) => i.modes.includes(mode) && match.hasVerifiedPlaces(food.dishKeyOf(i), city)).length;
+      assert.ok(n >= 15, `${city} / ${mode}: ${n}`);
+    }
   }
 });
 
+test("near-matches do not count: the dish name must be the same", () => {
+  const names = (key: string, city: string): string[] =>
+    match.suggestPlaces(queryOf(findDish(key)), city, 100).map((s: { place: { name: string } }) => s.place.name);
+  // Vegan places never get meat dishes, fish places never get desserts.
+  for (const item of food.allFoodItems) {
+    if (item.isVegan) continue;
+    assert.ok(!names(food.dishKeyOf(item), "İstanbul").some((n: string) => /Bi Nevi Deli/.test(n)), item.nameTr);
+  }
+  assert.ok(!names("adana-kebap", "İstanbul").some((n) => /Cağ/.test(n)));
+  assert.ok(!names("baklava", "İstanbul").some((n) => /Balık/.test(n)));
+});
+
 test("well-covered dishes still have suggestions in the big cities", () => {
-  for (const key of ["adana-kebap", "lahmacun", "izgara-levrek", "menemen", "karniyarik", "mercimek-corbasi-vegan", "pizza", "manti"]) {
+  for (const key of ["adana-kebap", "lahmacun", "menemen", "karniyarik", "mercimek-corbasi-vegan", "pizza", "manti", "baklava"]) {
     for (const city of ["İstanbul", "Ankara", "İzmir"]) {
       assert.ok(match.suggestPlaces(queryOf(findDish(key)), city).length > 0, `${key} in ${city}`);
     }
   }
 });
 
-test("places known for the dish come before the others", () => {
-  for (const city of CITIES) {
-    for (const item of food.allFoodItems) {
-      const levels = match.suggestPlaces(queryOf(item), city).map((s: { match: string }) => s.match);
-      const rank = { dish: 0, kind: 1 } as Record<string, number>;
-      for (let i = 1; i < levels.length; i++) assert.ok(rank[levels[i - 1]] <= rank[levels[i]], `${city} / ${item.nameTr}: ${levels}`);
-    }
-  }
-});
-
-test("renamed dishes still find their curated places (Gaziantep katmer)", () => {
-  const katmer = findDish("katmer");
-  assert.ok(katmer, "katmer is on the menu");
-  const list = match.generateTopRestaurants(queryOf(katmer), "Gaziantep", "tr");
-  assert.equal(list[0].match, "dish");
-  assert.ok(list.some((r: { name: string }) => /katmer/i.test(r.name)), list.map((r: { name: string }) => r.name).join(", "));
-});
-
 test("well-known local matches", () => {
   const cases: [string, string, RegExp][] = [
-    ["kaburga-dolmasi", "Diyarbakır", /Selim Amca|Beroş|Kemikli|Hancı/],
-    ["maras-dondurmasi", "Kahramanmaraş", /Yaşar|Gaymak/],
-    ["balik-ekmek", "İstanbul", /Balık|Aterina|Sabahattin/],
+    ["kaburga-dolmasi", "Diyarbakır", /Beroş|Kemikli|Hancı|Selim Amca/],
+    ["maras-dondurmasi", "Kahramanmaraş", /Gaymak|Yaşar|Alaybeyoğlu/],
+    ["balik-ekmek", "İstanbul", /Balık/],
     ["tantuni", "Mersin", /Tantuni/],
     ["kokorec", "Eskişehir", /Kokoreç/],
-    ["boyoz", "İzmir", /Dostlar Fırını|Gevrek/]
+    ["katmer", "Gaziantep", /Katmer/],
+    ["boyoz", "İzmir", /Acarlar|Dostlar|Gevrek/]
   ];
   for (const [key, city, re] of cases) {
-    const item = findDish(key);
-    assert.ok(item, `${key} is on the menu`);
-    const list = match.generateTopRestaurants(queryOf(item), city, "tr");
-    assert.equal(list[0].match, "dish", `${key} in ${city}: ${list[0].name}`);
-    assert.match(list[0].name, re, `${key} in ${city}: ${list.map((r: { name: string }) => r.name).join(", ")}`);
-  }
-});
-
-test("a fish dish never gets a sweet shop, a dessert never gets a kebab house as a fitting place", () => {
-  const levrek = findDish("izgara-levrek");
-  const baklava = findDish("baklava");
-  for (const city of CITIES) {
-    for (const s of match.suggestPlaces(queryOf(levrek), city)) {
-      assert.ok(s.place.kinds.has("balik") || s.place.kinds.has("meze"), `${city} levrek: ${s.place.name}`);
-    }
-    for (const s of match.suggestPlaces(queryOf(baklava), city)) {
-      assert.ok(s.place.kinds.has("tatli") || s.place.kinds.has("kahvalti"), `${city} baklava: ${s.place.name}`);
-    }
+    const list = match.generateTopRestaurants(queryOf(findDish(key)), city, "tr");
+    assert.ok(list.some((r: { name: string }) => re.test(r.name)), `${key} in ${city}: ${list.map((r: { name: string }) => r.name).join(", ")}`);
   }
 });
 

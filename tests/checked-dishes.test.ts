@@ -29,13 +29,16 @@ test("a checked pair counts for its dish, an unchecked one does not", async () =
 
 test("a place shown as permanently closed is never suggested", async () => {
   const { match } = await load();
-  assert.ok(!match.cityPlaces("İstanbul").some((p) => p.name === "Gezi İstanbul"));
+  for (const key of ["iskender", "lahmacun", "baklava", "menemen", "kunefe"]) {
+    const q = { key, names: [key], nameEn: key, category: "" };
+    assert.ok(!match.suggestPlaces(q, "İstanbul", 100).some((s) => s.place.name === "Gezi İstanbul"));
+  }
 });
 
 test("a dish that the place's full menu does not have is not suggested there", async () => {
   const { match, checked } = await load();
   assert.ok(checked.REFUTED_DISHES.length > 0);
   for (const c of checked.REFUTED_DISHES) assert.ok(c.source.startsWith("http"), `${c.place}: ${c.dish}`);
-  const saray = match.cityPlaces("İstanbul").find((p) => p.name === "Saray Muhallebicisi");
-  assert.ok(!saray || !saray.text.includes("kabak sandal"), "Saray Muhallebicisi no longer listed for kabak sandal");
+  const q = { key: "kabak-sandal", names: ["Kabak Sandal"], nameEn: "", category: "" };
+  assert.ok(!match.suggestPlaces(q, "İstanbul", 100).some((s) => s.place.name === "Saray Muhallebicisi"));
 });
