@@ -233,7 +233,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             style={{
               padding: "8px 0",
               cursor: "pointer",
-              borderBottom: persona !== PERSONAS[PERSONAS.length - 1] ? "1px solid #f3f4f6" : "none"
+              borderBottom: persona !== PERSONAS[PERSONAS.length - 1] || onOpenGroup ? "1px solid #f3f4f6" : "none"
             }}
             onClick={() => onChangePersona(persona)}
           >
@@ -257,19 +257,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {activePersona === persona && <Check size={18} style={{ color: "var(--emerald-green)" }} />}
           </div>
         ))}
+        {/* Group Table sits with the modes: another way of choosing, not a setting. */}
+        {onOpenGroup && (
+          <div className="setting-row" style={{ padding: "8px 0", cursor: "pointer" }} onClick={onOpenGroup}>
+            <div className="setting-info">
+              <div className="setting-icon" style={{ color: "var(--navy)", backgroundColor: "#E3E8F0" }}>
+                <Users size={18} />
+              </div>
+              <div>
+                <span className="setting-title" style={{ color: "var(--text-primary)", display: "block" }}>
+                  {language === "tr" ? "Grup Masası" : "Group Table"}
+                </span>
+                <span className="setting-desc" style={{ fontSize: "11px" }}>
+                  {language === "tr"
+                    ? "Arkadaşlarınla aynı yemekleri kendi telefonunuzdan kaydırın, ortak favoriyi birlikte seçin."
+                    : "Swipe the same dishes with friends on your own phones and pick the shared favourite together."}
+                </span>
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--text-light)" />
+          </div>
+        )}
       </div>
-
-      {onOpenGroup && (
-        <button className="setting-card guide-link" onClick={onOpenGroup} style={{ marginTop: "12px" }}>
-          <span className="setting-info">
-            <span className="setting-icon" style={{ color: "var(--navy)", backgroundColor: "#E3E8F0" }}>
-              <Users size={18} />
-            </span>
-            <span className="setting-title">{language === "tr" ? "Grup Masası: arkadaşlarınla birlikte seç" : "Group Table: choose together with friends"}</span>
-          </span>
-          <ChevronRight size={18} color="var(--text-light)" />
-        </button>
-      )}
 
       {/* SETTINGS SECTION */}
       <span className="section-label">{t.profileSettingsHeader}</span>
