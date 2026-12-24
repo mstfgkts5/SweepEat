@@ -54,6 +54,7 @@ body,
    this the whole app could be dragged up on a phone, moving the top bar out of place. */
 html,
 body {
+  color-scheme: only light;
   overflow: hidden;
   overscroll-behavior: none;
 }
