@@ -21,6 +21,16 @@ test("an ad card is due only after AD_EVERY swiped dishes", async () => {
   assert.equal(adDue(5, 0), false, "AD_EVERY 0 turns ad cards off");
 });
 
+test("Apple's tracking question only on iPhone and only once", async () => {
+  const { shouldAskTracking } = await load();
+  assert.equal(shouldAskTracking("ios", "notDetermined"), true);
+  assert.equal(shouldAskTracking("ios", "denied"), false, "already answered");
+  assert.equal(shouldAskTracking("ios", "authorized"), false);
+  assert.equal(shouldAskTracking("ios", "restricted"), false);
+  assert.equal(shouldAskTracking("android", "notDetermined"), false);
+  assert.equal(shouldAskTracking("web", undefined), false);
+});
+
 test("no ads outside the Android/iOS app (web version, tests)", async () => {
   const { adsSupported, prepareAds } = await load();
   assert.equal(adsSupported(), false);

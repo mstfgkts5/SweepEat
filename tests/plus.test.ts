@@ -21,7 +21,32 @@ test("an owned Kaydırak Plus subscription is recognised", async () => {
   assert.equal(hasActivePlus([{ productIdentifier: "baska_urun", purchaseState: "1" }]), false);
 });
 
-test("no Plus purchase outside the Android app", async () => {
+test("iPhone: only the App Store's current Kaydırak Plus entitlements count", async () => {
+  const { hasActivePlusIos, IOS_PRODUCT_ID } = await load();
+  assert.equal(hasActivePlusIos([]), false);
+  for (const id of Object.values(IOS_PRODUCT_ID)) {
+    assert.equal(hasActivePlusIos([{ productIdentifier: id }]), true, id);
+  }
+  assert.equal(hasActivePlusIos([{ productIdentifier: IOS_PRODUCT_ID.omur_boyu }]), true, "lifetime has no isActive on iOS");
+  assert.equal(
+    hasActivePlusIos([{ productIdentifier: IOS_PRODUCT_ID.yillik, isActive: false, subscriptionState: "inGracePeriod" }]),
+    true,
+    "grace period keeps Plus"
+  );
+  assert.equal(hasActivePlusIos([{ productIdentifier: IOS_PRODUCT_ID.aylik, revocationDate: "2027-01-02T00:00:00Z" }]), false, "refunded");
+  assert.equal(hasActivePlusIos([{ productIdentifier: IOS_PRODUCT_ID.aylik, subscriptionState: "expired" }]), false);
+  assert.equal(hasActivePlusIos([{ productIdentifier: "kaydirak_plus" }]), false, "Android's ID is not an App Store product");
+});
+
+test("every plan has its own App Store product ID; lifetime keeps the Play ID", async () => {
+  const { IOS_PRODUCT_ID, PLUS_PLANS, PLUS_LIFETIME_ID } = await load();
+  const ids = PLUS_PLANS.map((p) => IOS_PRODUCT_ID[p]);
+  assert.equal(new Set(ids).size, PLUS_PLANS.length);
+  assert.equal(IOS_PRODUCT_ID.omur_boyu, PLUS_LIFETIME_ID);
+  for (const id of ids) assert.match(id, /^kaydirak_plus_[a-z_]+$/);
+});
+
+test("no Plus purchase outside the Android and iPhone apps", async () => {
   const { plusSupported, checkPlus } = await load();
   assert.equal(plusSupported(), false);
   assert.equal(await checkPlus(), false);

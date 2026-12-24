@@ -1,6 +1,6 @@
 import AccountSection from "./AccountSection";
 import React, { useState, useMemo, useEffect } from "react";
-import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell, Shield } from "lucide-react";
+import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell, Shield, Users } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
@@ -134,6 +134,7 @@ interface ProfileScreenProps {
   isPlus?: boolean;
   onOpenPlus?: () => void;
   onOpenInvite?: () => void;
+  onOpenGroup?: () => void;
   giftOffer?: boolean;
   trialDaysLeft?: number | null; // the free first week is running
   account?: { name: string; email: string } | null;
@@ -152,6 +153,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   isPlus = false,
   onOpenPlus,
   onOpenInvite,
+  onOpenGroup,
   giftOffer = false,
   trialDaysLeft = null,
   account = null,
@@ -219,7 +221,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="profile-avatar-row">
         <div className="profile-avatar">K</div>
         <h3 className="profile-name">{t.profileHeader}</h3>
-        <span className="profile-subtitle">{t.profileLocation}</span>
       </div>
 
       <span className="section-label">{t.profileAiModeLabel}</span>
@@ -334,6 +335,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <ChevronRight size={18} color="var(--text-light)" />
         </button>
       )}
+      {onOpenGroup && (
+        <button className="setting-card guide-link" onClick={onOpenGroup}>
+          <span className="setting-info">
+            <span className="setting-icon" style={{ color: "var(--navy)", backgroundColor: "#E3E8F0" }}>
+              <Users size={18} />
+            </span>
+            <span className="setting-title">{language === "tr" ? "Grup Masası: arkadaşlarınla birlikte seç" : "Group Table: choose together with friends"}</span>
+          </span>
+          <ChevronRight size={18} color="var(--text-light)" />
+        </button>
+      )}
       {onOpenInvite && (
         <button className="setting-card guide-link" onClick={onOpenInvite}>
           <span className="setting-info">
@@ -382,7 +394,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="setting-card" style={{ gap: "16px" }}>
         <div className="setting-row" style={{ borderBottom: "none" }}>
           <span className="setting-title" style={{ fontWeight: 500 }}>{t.profileVersionLabel}</span>
-          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.4</span>
+          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.5</span>
         </div>
       </div>
     </div>

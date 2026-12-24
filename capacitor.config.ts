@@ -8,12 +8,12 @@ const config: CapacitorConfig = {
     androidScheme: 'https'
   },
   plugins: {
-    // Only Google sign-in is used; the other providers are left out of the app.
+    // Google sign-in, and Sign in with Apple on iPhone; the other providers are left out.
     SocialLogin: {
       providers: {
         google: true,
         facebook: false,
-        apple: false,
+        apple: true,
         twitter: false
       },
       logLevel: 1

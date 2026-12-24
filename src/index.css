@@ -50,6 +50,15 @@ body,
   height: 100%;
 }
 
+/* The page itself never scrolls or bounces: only the screens inside the app do. Without
+   this the whole app could be dragged up on a phone, moving the top bar out of place. */
+html,
+body {
+  color-scheme: only light;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: var(--font-family);
   background-color: var(--bg-page);
@@ -2666,6 +2675,22 @@ a.guide-link {
   cursor: pointer;
 }
 
+.auth-apple {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border: none;
+  border-radius: 16px;
+  background: #000000;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .auth-or {
   display: flex;
   align-items: center;
@@ -2773,7 +2798,8 @@ a.guide-link {
 }
 
 .auth-submit:disabled,
-.auth-google:disabled {
+.auth-google:disabled,
+.auth-apple:disabled {
   opacity: 0.6;
   cursor: default;
 }

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { LogIn, LogOut, Trash2, UserRound, ChevronRight } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { storeText, type StorePlatform } from "../plus/storeText";
 
 interface AccountSectionProps {
   language: "tr" | "en";
@@ -20,7 +22,7 @@ const TEXT = {
     signOut: "Çıkış yap",
     del: "Hesabı sil",
     delTitle: "Hesabın silinsin mi?",
-    delText: "Hesabın ve hesabında saklanan her şey (adın, e-postan, modun ve son seçimlerin) kalıcı olarak silinir. Bu işlem geri alınamaz. Kaydırak Plus aboneliğin varsa onu ayrıca Google Play > Abonelikler'den iptal etmelisin.",
+    delText: "Hesabın ve hesabında saklanan her şey (adın, e-postan, modun ve son seçimlerin) kalıcı olarak silinir. Bu işlem geri alınamaz.",
     delConfirm: "Evet, hesabımı kalıcı olarak sil",
     cancel: "Vazgeç",
     deleting: "Siliniyor…",
@@ -36,7 +38,7 @@ const TEXT = {
     signOut: "Sign out",
     del: "Delete account",
     delTitle: "Delete your account?",
-    delText: "Your account and everything stored with it (name, e-mail, mode and recent picks) is deleted for good. This cannot be undone. If you have Kaydırak Plus, cancel it separately in Google Play > Subscriptions.",
+    delText: "Your account and everything stored with it (name, e-mail, mode and recent picks) is deleted for good. This cannot be undone.",
     delConfirm: "Yes, delete my account for good",
     cancel: "Cancel",
     deleting: "Deleting…",
@@ -114,7 +116,9 @@ const AccountSection: React.FC<AccountSectionProps> = ({ language, account, onSi
           <div className="bottom-sheet account-delete-sheet" role="alertdialog" aria-modal="true" aria-label={t.delTitle}>
             <div className="bottom-sheet-handle" />
             <h3 className="bottom-sheet-title">{t.delTitle}</h3>
-            <p className="account-delete-text">{t.delText}</p>
+            <p className="account-delete-text">
+              {t.delText} {storeText(Capacitor.getPlatform() as StorePlatform, language).cancelNote}
+            </p>
             {note && <p className="account-note error" role="alert">{note}</p>}
             <button className="account-delete-confirm" disabled={busy} onClick={doDelete}>
               {busy ? t.deleting : t.delConfirm}

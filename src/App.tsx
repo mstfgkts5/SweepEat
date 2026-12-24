@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Gift, Compass, Heart, User, MapPin, Users, Zap } from "lucide-react";
+import { Gift, Compass, Heart, User, MapPin, Zap } from "lucide-react";
 import SwipeDeck from "./components/SwipeDeck";
 import AiInsightModal from "./components/AiInsightModal";
 import LocationModal from "./components/LocationModal";
@@ -381,12 +381,14 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [splashLeaving]);
 
-  // Android Durum Çubuğunu Şeffaf Yapma ve Tam Ekran Modu
+  // Status bar: dark icons on the light app background. The space under the status bar
+  // is left to Capacitor's SystemBars (edge-to-edge, safe-area insets in CSS); the old
+  // setOverlaysWebView call switched the layout again after start-up, so the top of the
+  // app jumped on Android 15+.
   useEffect(() => {
     const setStatusBarStyle = async () => {
       try {
-        await StatusBar.setOverlaysWebView({ overlay: true });
-        await StatusBar.setStyle({ style: Style.Default });
+        await StatusBar.setStyle({ style: Style.Light });
       } catch (e) {
         console.log('StatusBar sadece mobilde çalışır.');
       }
@@ -564,10 +566,6 @@ export default function App() {
             )}
             <div className="deck-top-row">
               <CourseToggle course={course} onChange={setCourse} counts={courseCounts} language={language} />
-              <button className="group-entry" onClick={() => setShowGroup(true)} aria-label={language === "tr" ? "Grup Masası" : "Group Table"}>
-                <Users size={18} />
-                <span>{language === "tr" ? "Grup" : "Group"}</span>
-              </button>
             </div>
             <button className="quick-pick-entry" onClick={() => setQuickPage(0)}>
               <Zap size={14} />
@@ -612,6 +610,7 @@ export default function App() {
             isPlus={isPlus}
             onOpenPlus={() => setShowPlus(true)}
             onOpenInvite={() => setShowInvite(true)}
+            onOpenGroup={() => setShowGroup(true)}
             giftOffer={!boughtPlus && !hasGift && !authUser && giftLeft > 0}
             trialDaysLeft={!boughtPlus && !hasGift && hasTrial && trial ? trialDaysLeft(trial, now) : null}
             account={authUser ? { name: displayNameOf(authUser), email: authUser.email ?? "" } : null}
@@ -751,6 +750,7 @@ export default function App() {
             onClose={() => setShowGroup(false)}
             onPickWinner={(item) => {
               setShowGroup(false);
+              setActiveTab("explore");
               setIsTournamentActive(false);
               setTournamentChampion({ item, commentary: "", label: language === "tr" ? "Grup Masasının seçimi" : "The table's pick", keepDeck: true });
             }}

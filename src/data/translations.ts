@@ -50,7 +50,6 @@ export const translations = {
 
     // Profile Screen
     profileHeader: "Kaydırak",
-    profileLocation: "İstanbul, TR",
     profileAiModeLabel: "Aktif Yapay Zeka Modu",
     profileFitTitle: "Fit & Diyet Modu",
     profileFitDesc: "Yüksek protein, düşük kalori ve sağlıklı seçimleri destekler.",
@@ -150,7 +149,6 @@ export const translations = {
 
     // Profile Screen
     profileHeader: "Kaydırak",
-    profileLocation: "Istanbul, TR",
     profileAiModeLabel: "Active AI Mode",
     profileFitTitle: "Fit & Diet Mode",
     profileFitDesc: "Supports high protein, low calorie, and healthy choices.",
