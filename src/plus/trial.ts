@@ -59,7 +59,8 @@ export const syncClock = (answer: unknown) => {
 };
 
 // ---------- this phone ----------
-// Android's ID for this app on this phone; it survives a reinstall. Only its hash is sent.
+// The phone's ID for this app: Android's survives a reinstall; the iPhone's (identifierForVendor)
+// is new only when every app of this developer was removed. Only its hash is sent.
 let devicePromise: Promise<string | null> | null = null;
 export const deviceHash = (): Promise<string | null> => {
   devicePromise ??= (async () => {

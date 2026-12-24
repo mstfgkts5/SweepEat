@@ -33,3 +33,9 @@ desktop.ini
 
 # Photo candidates downloaded by tools/foto-adaylari.ps1
 photo-candidates/
+
+# Apple signing files - never commit
+*.p8
+*.p12
+*.cer
+*.mobileprovision

@@ -1,7 +1,7 @@
 // ==========================================
 // Free Plus time of an account: the "first 100 people" month and the days earned with invites
 // (plus/invite.ts). "First 100 people: 1 month of Kaydırak Plus": new accounts with a confirmed e-mail get it on
-// their first sign-in; no card and no Google Play subscription, so it simply ends.
+// their first sign-in; no card and no store subscription, so it simply ends.
 // The server counts and decides (supabase/migrations/*_plus_gifts.sql); the phone remembers the
 // end date so the gift also works offline.
 // ==========================================
@@ -59,7 +59,7 @@ export interface PlusAccount {
 
 // Takes the gift if a place is left, starts earned days and returns the account's free time. With
 // the phone's hash the server puts free time after the phone's free first week. Earned days wait
-// while a paid plan runs; the browser cannot see Play purchases, so there they always wait.
+// while a paid plan runs; the browser cannot see store purchases, so there they always wait.
 export const askPlusAccount = async (userId: string): Promise<PlusAccount> => {
   const device = await deviceHash();
   const paid = device === null || ((await checkPlus()) ?? loadSavedPlus());

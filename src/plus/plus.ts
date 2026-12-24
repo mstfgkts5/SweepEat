@@ -10,7 +10,13 @@
 // Prices are set in Play Console; the app shows whatever Play returns, in the user's
 // currency, and works out the "save %" badges from those prices.
 //
-// Purchases are checked on the device with Google Play (no server of our own).
+// App Store Connect (iPhone) has no base plans: each plan is its own product, all four
+// "Kaydırak Plus" subscriptions in one subscription group so a user can only have one:
+//   kaydirak_plus_aylik (1 month), kaydirak_plus_uc_aylik (3 months),
+//   kaydirak_plus_yillik (1 year), plus the non-consumable "kaydirak_plus_omur_boyu".
+// See IOS_PRODUCT_ID below.
+//
+// Purchases are checked on the device with Google Play / the App Store (no server of our own).
 // The last known state is remembered so the app starts ad-free while offline.
 // ==========================================
 import { Capacitor } from "@capacitor/core";
@@ -37,9 +43,22 @@ export const PLAN_MONTHS: Record<PlusPlanId, number | null> = {
   omur_boyu: null
 };
 
+// App Store product ID for each plan (iPhone). Apple has no base plans: every plan is a
+// product of its own, the three subscriptions share the "Kaydırak Plus" subscription group.
+export const IOS_PRODUCT_ID: Record<PlusPlanId, string> = {
+  aylik: "kaydirak_plus_aylik",
+  uc_aylik: "kaydirak_plus_uc_aylik",
+  yillik: "kaydirak_plus_yillik",
+  omur_boyu: PLUS_LIFETIME_ID
+};
+
 const PLUS_KEY = "kaydirak_plus_v1";
 
-export const plusSupported = (): boolean => Capacitor.getPlatform() === "android";
+const isIos = (): boolean => Capacitor.getPlatform() === "ios";
+export const plusSupported = (): boolean => Capacitor.getPlatform() === "android" || isIos();
+
+// The store's name for the texts on screen.
+export const storeName = (): string => (isIos() ? "App Store" : "Google Play");
 
 export interface PlusPlan {
   planId: PlusPlanId;
@@ -55,6 +74,7 @@ export interface PurchaseLike {
   purchaseState?: string;
   isActive?: boolean;
   subscriptionState?: string;
+  revocationDate?: string;
 }
 
 // Does this list of purchases contain an active Kaydırak Plus? Android reports
@@ -71,6 +91,20 @@ export const hasActivePlus = (purchases: PurchaseLike[]): boolean =>
       owned
     );
   });
+
+// iPhone: the App Store's current entitlements (Transaction.currentEntitlements), which only
+// hold what this Apple ID owns now, a subscription in its grace period included. A lifetime
+// purchase has no isActive on iOS, so ownership is simply being in the list; refunds are out.
+export const hasActivePlusIos = (purchases: PurchaseLike[]): boolean => {
+  const ids = Object.values(IOS_PRODUCT_ID);
+  return purchases.some(
+    (p) =>
+      ids.includes(p.productIdentifier) &&
+      !p.revocationDate &&
+      p.subscriptionState !== "expired" &&
+      p.subscriptionState !== "revoked"
+  );
+};
 
 // "Save X%" against paying monthly for the same time. Null for monthly, lifetime,
 // a missing monthly price, or a saving under 5%.
@@ -122,6 +156,12 @@ export const checkPlus = async (): Promise<boolean | null> => {
   if (!plusSupported()) return false;
   try {
     const { NativePurchases: np } = await plugin();
+    if (isIos()) {
+      const { purchases } = await np.getPurchases({ onlyCurrentEntitlements: true });
+      const on = hasActivePlusIos(purchases);
+      savePlus(on);
+      return on;
+    }
     // One after the other: the plugin keeps a single Play connection, and a second call
     // started before the first one answers closes the first one's connection.
     const subs = await np.getPurchases({ productType: SUBS });
@@ -139,6 +179,14 @@ export const checkPlus = async (): Promise<boolean | null> => {
 export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   if (!plusSupported()) return [];
   const { NativePurchases: np } = await plugin();
+  if (isIos()) {
+    // The App Store answers all four products in one call (product type is Android only).
+    const { products } = await np.getProducts({ productIdentifiers: PLUS_PLANS.map((id) => IOS_PRODUCT_ID[id]) });
+    return PLUS_PLANS.flatMap((planId) => {
+      const p = products.find((x) => x.identifier === IOS_PRODUCT_ID[planId]);
+      return p ? [{ planId, price: p.priceString, amount: p.price, currency: p.currencyCode }] : [];
+    });
+  }
   // One after the other (see checkPlus): asked at the same time, only the last answer
   // arrived, so the screen showed Lifetime alone (December 2026). One retry for the
   // subscriptions in case Play was slow to connect.
@@ -166,10 +214,16 @@ export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   return plans;
 };
 
-// Opens Google Play's purchase sheet. Resolves true when Plus is active afterwards.
+// Opens Google Play's / the App Store's purchase sheet. Resolves true when Plus is active afterwards.
 export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
   const { NativePurchases: np } = await plugin();
-  if (plan.planId === "omur_boyu") {
+  if (isIos()) {
+    await np.purchaseProduct({
+      productIdentifier: IOS_PRODUCT_ID[plan.planId],
+      productType: plan.planId === "omur_boyu" ? INAPP : SUBS,
+      quantity: 1
+    });
+  } else if (plan.planId === "omur_boyu") {
     await np.purchaseProduct({ productIdentifier: PLUS_LIFETIME_ID, productType: INAPP, isConsumable: false });
   } else {
     await np.purchaseProduct({
@@ -182,7 +236,8 @@ export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
   return (await checkPlus()) === true;
 };
 
-// "Satın alımları geri yükle": a new phone or a reinstall with the same Google account.
+// "Satın alımları geri yükle": a new phone or a reinstall with the same Google account / Apple ID.
+// Apple requires this button on iPhone; there it asks the App Store to sync.
 export const restorePlus = async (): Promise<boolean> => {
   if (!plusSupported()) return false;
   try {
@@ -194,7 +249,7 @@ export const restorePlus = async (): Promise<boolean> => {
   return (await checkPlus()) === true;
 };
 
-// Google Play's own page to cancel or change the subscription.
+// Google Play's / the App Store's own page to cancel or change the subscription.
 export const managePlus = async (): Promise<void> => {
   const { NativePurchases: np } = await plugin();
   await np.manageSubscriptions();

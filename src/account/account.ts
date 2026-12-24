@@ -1,5 +1,5 @@
 // ==========================================
-// Kaydırak accounts (Supabase): e-mail + password and Google sign-in, optional.
+// Kaydırak accounts (Supabase): e-mail + password, Google and (iPhone) Apple sign-in, optional.
 // Signed-in users get their mode, language, city, and recent picks on
 // any phone. Guests keep using the app exactly as before.
 //
@@ -32,6 +32,20 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 export type { Session, User };
 
 export const googleEnabled = (): boolean => GOOGLE_WEB_CLIENT_ID !== "";
+
+// Sign in with Apple, iPhone app only. Apple requires it next to Google sign-in (App Review
+// Guideline 4.8). Supabase > Authentication > Providers > Apple must be on, with the app's
+// bundle ID (com.mustafagoktas.sweepeat) under "Client IDs".
+export const appleEnabled = (): boolean => Capacitor.getPlatform() === "ios";
+
+// Apple's first and last name, which Apple sends only on the very first sign-in. Pure.
+export const appleDisplayName = (profile: { givenName?: string | null; familyName?: string | null } | null | undefined): string =>
+  [profile?.givenName, profile?.familyName].filter((x) => x && x.trim()).join(" ").trim();
+
+const sha256Hex = async (text: string): Promise<string> => {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
 
 export const displayNameOf = (user: User | null): string => {
   if (!user) return "";
@@ -116,13 +130,37 @@ export const signInWithGoogle = async () => {
   if (error) throw error;
 };
 
+let appleReady: Promise<void> | null = null;
+
+// iPhone: Apple's own sheet (Face ID), then Supabase checks Apple's ID token. Apple gets the
+// SHA-256 of a one-time nonce and Supabase the nonce itself, so a stolen token cannot be replayed.
+export const signInWithApple = async () => {
+  const { SocialLogin } = await import("@capgo/capacitor-social-login");
+  appleReady ??= SocialLogin.initialize({ apple: {} });
+  await appleReady;
+  const nonce = crypto.randomUUID();
+  const res = await SocialLogin.login({ provider: "apple", options: { scopes: ["name", "email"], nonce: await sha256Hex(nonce) } });
+  const result = res.result as { idToken?: string | null; profile?: { givenName?: string | null; familyName?: string | null } };
+  if (!result.idToken) throw new Error("apple_no_token");
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: result.idToken, nonce });
+  if (error) throw error;
+  // Apple shares the name only once and the ID token never holds it: keep it with the account.
+  const name = appleDisplayName(result.profile);
+  const m = data.user?.user_metadata ?? {};
+  if (name && !(m.display_name || m.full_name || m.name)) {
+    await supabase.auth.updateUser({ data: { display_name: name } }).catch(() => undefined);
+  }
+};
+
 export const signOut = async () => {
   if (Capacitor.isNativePlatform()) {
     try {
       const { SocialLogin } = await import("@capgo/capacitor-social-login");
-      await SocialLogin.logout({ provider: "google" });
+      for (const provider of appleEnabled() ? (["google", "apple"] as const) : (["google"] as const)) {
+        await SocialLogin.logout({ provider }).catch(() => undefined); // not signed in with it
+      }
     } catch {
-      // not signed in with Google
+      // the sign-in plugin is unavailable
     }
   }
   await supabase.auth.signOut();

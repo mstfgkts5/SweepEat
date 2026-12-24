@@ -34,3 +34,13 @@ test("the Google button stays hidden until a Google client ID is set", async () 
   const { googleEnabled, GOOGLE_WEB_CLIENT_ID } = await load();
   assert.equal(googleEnabled(), GOOGLE_WEB_CLIENT_ID !== "");
 });
+
+test("Apple's name is kept only when Apple shares it", async () => {
+  const { appleDisplayName, appleEnabled } = await load();
+  assert.equal(appleDisplayName({ givenName: "Ayşe", familyName: "Yılmaz" }), "Ayşe Yılmaz");
+  assert.equal(appleDisplayName({ givenName: "Ayşe", familyName: null }), "Ayşe");
+  assert.equal(appleDisplayName({ givenName: null, familyName: null }), "", "later sign-ins carry no name");
+  assert.equal(appleDisplayName({ givenName: "  ", familyName: "" }), "");
+  assert.equal(appleDisplayName(undefined), "");
+  assert.equal(appleEnabled(), false, "no Apple button outside the iPhone app");
+});

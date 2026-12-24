@@ -11,12 +11,14 @@ import {
   type PlusPlan,
   type PlusPlanId
 } from "../plus/plus";
+import { Capacitor } from "@capacitor/core";
+import { APPLE_EULA_URL, PRIVACY_URL, storeText, type StorePlatform } from "../plus/storeText";
 import { GIFT_PEOPLE, giftEndText, type PlusGift } from "../plus/gift";
 import type { PlusTrial } from "../plus/trial";
 
 interface PlusSheetProps {
   language: "tr" | "en";
-  isPlus: boolean; // bought on Google Play
+  isPlus: boolean; // bought on Google Play or the App Store
   gift: PlusGift | null; // a running free month
   trial: PlusTrial | null; // the running free first week
   giftLeft: number; // places left in the campaign for someone without an account
@@ -44,10 +46,8 @@ const TEXT = {
     cta: "Devam et",
     loading: "Fiyatlar yükleniyor…",
     noPlans: "Kaydırak Plus şu an satın alınamıyor. Biraz sonra tekrar dene.",
-    webOnly: "Kaydırak Plus, Google Play'deki Android uygulamasından satın alınabilir.",
     restore: "Satın alımları geri yükle",
     restored: "Kaydırak Plus geri yüklendi.",
-    nothing: "Bu Google hesabında Kaydırak Plus bulunamadı.",
     failed: "Satın alma tamamlanmadı.",
     active: "Kaydırak Plus üyesisin. Teşekkürler!",
     manage: "Aboneliği yönet",
@@ -57,8 +57,7 @@ const TEXT = {
     giftAfterTrial: (n: number) => `${n} günlük denemen bitince başlar.`,
     giftTitle: "İlk 100 kişiye 1 ay hediye",
     giftText: (n: number) => `Ücretsiz hesap aç, 1 ay Plus'ı dene. Kart gerekmez, süre bitince kendiliğinden kapanır. Kişi başı bir kez; ${GIFT_PEOPLE} kişiden ${n} yer kaldı.`,
-    giftCta: "Hesap aç, hediyeni al",
-    legal: "Abonelikler Google Play hesabından ücretlendirilir ve iptal edilene kadar her dönem yenilenir. İstediğin zaman Google Play > Abonelikler'den iptal edebilirsin. Ömür Boyu tek seferlik bir ödemedir ve yenilenmez."
+    giftCta: "Hesap aç, hediyeni al"
   },
   en: {
     title: "Kaydırak Plus",
@@ -78,10 +77,8 @@ const TEXT = {
     cta: "Continue",
     loading: "Loading prices…",
     noPlans: "Kaydırak Plus cannot be bought right now. Try again a bit later.",
-    webOnly: "Kaydırak Plus can be bought in the Android app on Google Play.",
     restore: "Restore purchases",
     restored: "Kaydırak Plus restored.",
-    nothing: "No Kaydırak Plus found on this Google account.",
     failed: "The purchase was not completed.",
     active: "You are a Kaydırak Plus member. Thank you!",
     manage: "Manage subscription",
@@ -91,13 +88,12 @@ const TEXT = {
     giftAfterTrial: (n: number) => `It starts when your ${n}-day trial ends.`,
     giftTitle: "1 month free for the first 100 people",
     giftText: (n: number) => `Create a free account and try Plus for 1 month. No card needed; it ends by itself. Once per person; ${n} of ${GIFT_PEOPLE} places left.`,
-    giftCta: "Create account, get the gift",
-    legal: "Subscriptions are charged to your Google Play account and renew every period until cancelled. Cancel any time in Google Play > Subscriptions. Lifetime is a one-time payment and does not renew."
+    giftCta: "Create account, get the gift"
   }
 };
 
 const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, trial, giftLeft, onSignUp, onPlusChange, onClose }) => {
-  const t = TEXT[language];
+  const t = { ...TEXT[language], ...storeText(Capacitor.getPlatform() as StorePlatform, language) };
   const supported = plusSupported();
   const [plans, setPlans] = useState<PlusPlan[] | null>(null);
   const [chosen, setChosen] = useState<PlusPlanId>("yillik");
@@ -112,7 +108,7 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, trial, gi
       .then((p) => {
         if (cancelled) return;
         setPlans(p);
-        // Keep "Yearly" selected when Play has it, otherwise the first plan.
+        // Keep "Yearly" selected when the store has it, otherwise the first plan.
         if (p.length && !p.some((x) => x.planId === "yillik")) setChosen(p[0].planId);
       })
       .catch(() => !cancelled && setPlans([]));
@@ -129,7 +125,7 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, trial, gi
       onPlusChange(on);
       if (!on) setNote(t.failed);
     } catch {
-      // includes the user closing Google Play's sheet
+      // includes the user closing the store's purchase sheet
       setNote(t.failed);
     } finally {
       setBusy(false);
@@ -254,6 +250,17 @@ const PlusSheet: React.FC<PlusSheetProps> = ({ language, isPlus, gift, trial, gi
 
         {note && <p className="plus-note" role="status">{note}</p>}
         {supported && <p className="plus-legal">{t.legal}</p>}
+        {supported && t.terms && t.privacy && (
+          <p className="plus-legal">
+            <a href={APPLE_EULA_URL} target="_blank" rel="noreferrer">
+              {t.terms}
+            </a>
+            {" · "}
+            <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+              {t.privacy}
+            </a>
+          </p>
+        )}
       </div>
     </>
   );

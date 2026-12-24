@@ -6,8 +6,13 @@
 // does not work in a browser.
 //
 // Android uses Kaydırak's real AdMob IDs (the app ID is in
-// android/app/src/main/res/values/strings.xml). iOS has no ad unit yet, so it shows
-// Google's test ads. Never tap your own real ads: register your phone as a test
+// android/app/src/main/res/values/strings.xml). iOS needs its own AdMob app and ad unit:
+// the app ID goes in ios/App/App/Info.plist (GADApplicationIdentifier), the ad unit below.
+// Until then iOS shows Google's test ads.
+//
+// iPhone: Apple's App Tracking Transparency question ("Allow Kaydırak to track your
+// activity…?") is asked after Google's consent form and before AdMob starts. Without
+// permission the ads are simply not personalised. Never tap your own real ads: register your phone as a test
 // device in AdMob (Settings > Test devices) before trying the app.
 // ==========================================
 import { Capacitor } from "@capacitor/core";
@@ -31,6 +36,11 @@ export const adsSupported = (): boolean => Capacitor.isNativePlatform();
 // Pure, so it can be unit tested.
 export const adDue = (swipesSinceAd: number, every = AD_EVERY): boolean => every > 0 && swipesSinceAd >= every;
 
+// Ask Apple's tracking question? Only on iPhone, and only while the user has not answered
+// (Apple shows it once; after that only Settings can change it). Pure, so it can be unit tested.
+export const shouldAskTracking = (platform: string, status: string | undefined): boolean =>
+  platform === "ios" && status === "notDetermined";
+
 let ready: Promise<boolean> | null = null;
 // Google says users must be able to change their ad choices (EU and similar places).
 let privacyOptionsRequired = false;
@@ -49,6 +59,12 @@ export const prepareAds = (): Promise<boolean> => {
       }
       privacyOptionsRequired = consent.privacyOptionsRequirementStatus === "REQUIRED";
       if (!consent.canRequestAds) return false;
+      try {
+        const { status } = await AdMob.trackingAuthorizationStatus();
+        if (shouldAskTracking(Capacitor.getPlatform(), status)) await AdMob.requestTrackingAuthorization();
+      } catch (err) {
+        console.warn("İzleme izni sorulamadı", err); // ads still work, just not personalised
+      }
       await AdMob.initialize();
       return true;
     } catch (err) {
