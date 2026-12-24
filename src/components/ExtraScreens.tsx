@@ -219,7 +219,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="profile-avatar-row">
         <div className="profile-avatar">K</div>
         <h3 className="profile-name">{t.profileHeader}</h3>
-        <span className="profile-subtitle">{t.profileLocation}</span>
       </div>
 
       <span className="section-label">{t.profileAiModeLabel}</span>

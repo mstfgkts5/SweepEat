@@ -122,10 +122,10 @@ export const checkPlus = async (): Promise<boolean | null> => {
   if (!plusSupported()) return false;
   try {
     const { NativePurchases: np } = await plugin();
-    const [subs, once] = await Promise.all([
-      np.getPurchases({ productType: SUBS }),
-      np.getPurchases({ productType: INAPP })
-    ]);
+    // One after the other: the plugin keeps a single Play connection, and a second call
+    // started before the first one answers closes the first one's connection.
+    const subs = await np.getPurchases({ productType: SUBS });
+    const once = await np.getPurchases({ productType: INAPP });
     const on = hasActivePlus([...subs.purchases, ...once.purchases]);
     savePlus(on);
     return on;
@@ -139,10 +139,12 @@ export const checkPlus = async (): Promise<boolean | null> => {
 export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
   if (!plusSupported()) return [];
   const { NativePurchases: np } = await plugin();
-  const [subs, once] = await Promise.all([
-    np.getProducts({ productIdentifiers: [PLUS_PRODUCT_ID], productType: SUBS }).catch(() => ({ products: [] })),
-    np.getProducts({ productIdentifiers: [PLUS_LIFETIME_ID], productType: INAPP }).catch(() => ({ products: [] }))
-  ]);
+  // One after the other (see checkPlus): asked at the same time, only the last answer
+  // arrived, so the screen showed Lifetime alone (December 2026). One retry for the
+  // subscriptions in case Play was slow to connect.
+  const getSubs = () => np.getProducts({ productIdentifiers: [PLUS_PRODUCT_ID], productType: SUBS });
+  const subs = await getSubs().catch(() => getSubs()).catch(() => ({ products: [] }));
+  const once = await np.getProducts({ productIdentifiers: [PLUS_LIFETIME_ID], productType: INAPP }).catch(() => ({ products: [] }));
   const plans: PlusPlan[] = [];
   for (const id of SUB_PLANS) {
     // On Android a subscription's `identifier` is the base plan ID; one entry per offer.

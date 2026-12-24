@@ -381,12 +381,14 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [splashLeaving]);
 
-  // Android Durum Çubuğunu Şeffaf Yapma ve Tam Ekran Modu
+  // Status bar: dark icons on the light app background. The space under the status bar
+  // is left to Capacitor's SystemBars (edge-to-edge, safe-area insets in CSS); the old
+  // setOverlaysWebView call switched the layout again after start-up, so the top of the
+  // app jumped on Android 15+.
   useEffect(() => {
     const setStatusBarStyle = async () => {
       try {
-        await StatusBar.setOverlaysWebView({ overlay: true });
-        await StatusBar.setStyle({ style: Style.Default });
+        await StatusBar.setStyle({ style: Style.Light });
       } catch (e) {
         console.log('StatusBar sadece mobilde çalışır.');
       }

@@ -50,6 +50,14 @@ body,
   height: 100%;
 }
 
+/* The page itself never scrolls or bounces: only the screens inside the app do. Without
+   this the whole app could be dragged up on a phone, moving the top bar out of place. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: var(--font-family);
   background-color: var(--bg-page);
