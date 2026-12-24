@@ -309,6 +309,14 @@ body {
   transition: transform 0.2s, background-color 0.2s;
 }
 
+.header-initials {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
 .header-action-btn:hover {
   transform: scale(1.05);
   background-color: var(--navy-deep);

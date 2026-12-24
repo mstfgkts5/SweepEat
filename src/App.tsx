@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { App as CapApp } from "@capacitor/app";
+import { initialsOf } from "./account/initials";
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Gift, Compass, Heart, User, MapPin, Zap } from "lucide-react";
 import SwipeDeck from "./components/SwipeDeck";
@@ -687,8 +688,9 @@ export default function App() {
               <span>{userCity}</span>
             </div>
             <h1 className="brand-title">Kaydırak</h1>
-            <button className="header-action-btn" onClick={() => setActiveTab("profile")}>
-              <User size={16} />
+            {/* Signed in: the same initials as the profile circle; guests keep the person icon. */}
+            <button className="header-action-btn" onClick={() => setActiveTab("profile")} aria-label="Profil">
+              {authUser ? <span className="header-initials">{initialsOf(displayNameOf(authUser))}</span> : <User size={16} />}
             </button>
           </header>
         )}
