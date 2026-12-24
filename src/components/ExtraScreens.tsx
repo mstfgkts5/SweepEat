@@ -5,7 +5,7 @@ import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
 import { RATING_CHECKED_AT } from "../data/verifiedRestaurants";
-import { generateTopRestaurants } from "../data/restaurantMatch";
+import { generateTopRestaurants, DISH_PLACES_CHECKED_AT } from "../data/restaurantMatch";
 import { buildRound, roundKind, roundCount } from "../data/bracket";
 import SlideCelebration from "./SlideCelebration";
 import { prefersReducedMotion, PICK_SLIDE_MS } from "../data/motion";
@@ -715,8 +715,8 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
             )}
             <span className="restaurant-source-note">
               {language === "tr"
-                ? `Gerçek mekanlar: adresler OpenStreetMap ve yayımlanmış şehir rehberlerinden. Yıldızlar: Google puanı, ${RATING_CHECKED_AT} elle kontrol.`
-                : `Real places: addresses from OpenStreetMap and published city guides. Stars: Google rating, checked by hand ${RATING_CHECKED_AT}.`}
+                ? `Menüsünde bu yemek olan gerçek mekanlar (${DISH_PLACES_CHECKED_AT} kontrolü: restoran menüleri ve yayımlanmış rehberler). Yıldızlar: Google puanı, ${RATING_CHECKED_AT} elle kontrol.`
+                : `Real places with this dish on their menu (checked ${DISH_PLACES_CHECKED_AT}: restaurant menus and published guides). Stars: Google rating, checked by hand ${RATING_CHECKED_AT}.`}
             </span>
             {restaurants.map((rest, idx) => (
               <div key={rest.id} className="winner-restaurant-card">
@@ -725,7 +725,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
                   <span className="restaurant-name-text">{rest.name}</span>
                   <span className={`restaurant-match-chip ${rest.match}`}>
                     {rest.match === "dish"
-                      ? language === "tr" ? "Bu yemekle bilinir" : "Known for this dish"
+                      ? language === "tr" ? "Menüsünde var" : "On its menu"
                       : language === "tr" ? "Bu tür yemekler yapar" : "Serves this kind of food"}
                   </span>
                   <div className="restaurant-meta-detail">

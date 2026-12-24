@@ -9,7 +9,10 @@ import CourseToggle from "./components/CourseToggle";
 import Onboarding from "./components/Onboarding";
 import { isOnboardingDone, markOnboardingDone } from "./data/onboarding";
 import { LikedScreen, ProfileScreen, TournamentScreen, WinnerScreen } from "./components/ExtraScreens";
-import { allFoodItems as mockFoodItems, sortByModeRank, pickLocalDishes, filterByCourse } from "./data/allFood";
+import { allFoodItems as mockFoodItems, sortByModeRank, pickLocalDishes, filterByCourse, dishKeyOf } from "./data/allFood";
+import { personalDeck, seededRandom } from "./data/personalDeck";
+import { loadDeckMemory, rememberSwipe } from "./data/deckMemory";
+import { hasVerifiedPlaces } from "./data/restaurantMatch";
 import type { Course } from "./data/allFood";
 import { recommend, rankTypes } from "./data/recommend";
 import { DISH_TYPE_LABELS } from "./data/dishTypes";
@@ -395,7 +398,12 @@ export default function App() {
   // Last swipes, newest last, for "geri al" (Kaydırak Plus).
   const [swipeHistory, setSwipeHistory] = useState<{ item: MenuItem; direction: "left" | "right" }[]>([]);
 
+  // Personal deck order: swipe memory and a random seed are read once per opening, so the
+  // order stays the same while the user swipes and changes the next time the app opens.
+  const [deckStart] = useState(() => ({ memory: loadDeckMemory(), seed: Math.floor(Math.random() * 2 ** 31), now: Date.now() }));
+
   const handleSwipe = (item: MenuItem, direction: "left" | "right") => {
+    rememberSwipe(item, direction);
     setSwipedIds((prev) => [...prev, item.id]);
     setSwipeHistory((prev) => [...prev.slice(-19), { item, direction }]);
 
@@ -445,15 +453,29 @@ export default function App() {
     setActiveTab("explore");
   };
 
+  // The personal order of the whole mode, computed once per opening and mode, so swiping a
+  // card never reshuffles the cards after it.
+  const personalRank = useMemo(() => {
+    const popular = sortByModeRank(mockFoodItems.filter((x) => x.modes.includes(activePersona) && hasVerifiedPlaces(dishKeyOf(x), userCity)), activePersona);
+    const order = personalDeck(popular, deckStart.memory, seededRandom(deckStart.seed + activePersona.length), deckStart.now);
+    return new Map(order.map((x, i) => [x.id, i]));
+  }, [activePersona, deckStart, userCity]);
+
   // Dishes of the active mode, most preferred first.
   // `rank` = false keeps the given order (after "reset" the deck is shuffled on purpose).
-  const getModePool = (items: MenuItem[], rank: boolean): MenuItem[] => {
-    const inMode = items.filter((x) => x.modes.includes(activePersona));
-    const ordered = rank ? sortByModeRank(inMode, activePersona) : inMode;
+  // `personal` = true orders the swipe deck for this user (data/personalDeck.ts); the
+  // "Sana Özel Öneriler" list keeps the plain popularity order as its base.
+  const getModePool = (items: MenuItem[], rank: boolean, personal = false): MenuItem[] => {
+    // A dish is shown only where a restaurant with it on the menu was found (restaurantMatch.ts).
+    const inMode = items.filter((x) => x.modes.includes(activePersona) && hasVerifiedPlaces(dishKeyOf(x), userCity));
+    const popular = rank ? sortByModeRank(inMode, activePersona) : inMode;
+    const ordered = rank && personal
+      ? [...inMode].sort((a, b) => (personalRank.get(a.id) ?? 0) - (personalRank.get(b.id) ?? 0))
+      : popular;
     if (activePersona !== "tourist") return ordered;
     // Tourist mode: the selected city's own dishes come first (e.g. Diyarbakır starts with
     // kaburga dolması, not kumpir), then the rest of the Tourist list.
-    const local = pickLocalDishes(items, userCity);
+    const local = pickLocalDishes(items, userCity).filter((x) => hasVerifiedPlaces(dishKeyOf(x), userCity));
     const localIds = new Set(local.map((x) => x.id));
     return [...local, ...ordered.filter((x) => !localIds.has(x.id))];
   };
@@ -462,7 +484,8 @@ export default function App() {
   const forMeal = (items: MenuItem[]) => (meal ? filterByMeal(items, meal) : items);
   const unswipedModePool = getModePool(
     foodPool.filter((x) => !swipedIds.includes(x.id)),
-    foodPool === mockFoodItems
+    foodPool === mockFoodItems,
+    true
   );
   const courseCounts = {
     main: forMeal(filterByCourse(unswipedModePool, "main")).length,

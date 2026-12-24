@@ -22,7 +22,7 @@ const query = (all: Awaited<ReturnType<typeof load>>["all"], key: string) => {
 test("Gündelik: places near the user come closest first, inside a small circle", async () => {
   const { match, all } = await load();
   const kadikoy = { lat: 40.9909, lon: 29.0303 };
-  const near = match.suggestNearby(query(all, "iskender"), "İstanbul", kadikoy);
+  const near = match.suggestNearby(query(all, "et-doner"), "İstanbul", kadikoy);
   assert.ok(near.length > 0, "some places with a known position");
   for (let i = 1; i < near.length; i++) assert.ok(near[i - 1].distanceKm <= near[i].distanceKm, "closest first");
   assert.ok(near[near.length - 1].distanceKm <= match.NEAR_RADII_KM[match.NEAR_RADII_KM.length - 1]);
@@ -30,7 +30,7 @@ test("Gündelik: places near the user come closest first, inside a small circle"
 
 test("the restaurant list shows distances only when the position is known", async () => {
   const { match, all } = await load();
-  const q = query(all, "lahmacun");
+  const q = query(all, "kiymali-pide");
   const withPos = match.generateTopRestaurants(q, "İstanbul", "tr", { lat: 41.0369, lon: 28.985 });
   const without = match.generateTopRestaurants(q, "İstanbul", "tr", null);
   assert.ok(withPos.some((r) => r.distanceKm !== undefined));
