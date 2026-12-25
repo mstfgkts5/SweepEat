@@ -1,11 +1,9 @@
-/* Safe areas (status bar on top, navigation keys at the bottom). Three sources, the largest wins:
-   --safe-area-inset-*  Capacitor SystemBars
-   env(safe-area-inset-*)  the WebView itself
-   --kd-safe-*  MainActivity measures how much of the WebView the bars really cover.
-   On some phones the first two said 0 on top, so the header slid under the clock (Dec 2026). */
+/* Safe areas (status bar on top, navigation keys at the bottom).
+   Android app: MainActivity pads the WebView by the bars' height itself (December 2026), so
+   all of these are 0 there. Web and iPhone: env(safe-area-inset-*) from the browser. */
 :root {
-  --sat: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), var(--kd-safe-top, 0px));
-  --sab: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px), var(--kd-safe-bottom, 0px));
+  --sat: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --sab: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
 }
 
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');

@@ -8,6 +8,11 @@ const config: CapacitorConfig = {
     androidScheme: 'https'
   },
   plugins: {
+    // Status bar and navigation bar space comes from MainActivity (padding around the
+    // WebView), so SystemBars must not add its own (December 2026).
+    SystemBars: {
+      insetsHandling: 'disable'
+    },
     // Google sign-in, and Sign in with Apple on iPhone; the other providers are left out.
     SocialLogin: {
       providers: {
