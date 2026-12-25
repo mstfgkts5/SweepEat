@@ -30,10 +30,11 @@ interface PlusSheetProps {
 const TEXT = {
   tr: {
     title: "Kaydırak Plus",
-    lead: "Reklamsız ve daha rahat seç.",
+    lead: "Daha rahat seç, arkadaşlarınla birlikte karar ver.",
     perks: [
       "Reklam kartı yok: yemekleri reklamsız kaydır",
       "Geri al: yanlışlıkla kaydırdığın yemeği geri getir",
+      "Grup Masası: masayı sen aç, arkadaşların kendi telefonlarından ücretsiz katılsın, ortak favoriyi birlikte bulun",
       "Kaydırak'ın geliştirilmesine destek olursun"
     ],
     names: { aylik: "Aylık", uc_aylik: "3 Aylık", yillik: "Yıllık", omur_boyu: "Ömür Boyu" } as Record<PlusPlanId, string>,
@@ -60,10 +61,11 @@ const TEXT = {
   },
   en: {
     title: "Kaydırak Plus",
-    lead: "Choose ad-free and more easily.",
+    lead: "Choose more easily and decide together with friends.",
     perks: [
       "No ad cards: swipe dishes without ads",
       "Undo: bring back a dish you swiped by mistake",
+      "Group Table: you open the table, friends join free from their own phones, and you find the shared favourite",
       "You support Kaydırak's development"
     ],
     names: { aylik: "Monthly", uc_aylik: "3 Months", yillik: "Yearly", omur_boyu: "Lifetime" } as Record<PlusPlanId, string>,

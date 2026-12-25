@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { X, Users, Share2, Check, Trophy, Clock, MessageCircle, Image as ImageIcon } from "lucide-react";
+import { X, Users, Crown, Share2, Check, Trophy, Clock, MessageCircle, Image as ImageIcon } from "lucide-react";
 import type { MenuItem } from "../data/mockFood";
 import SwipeDeck from "./SwipeDeck";
 import {
@@ -48,7 +48,7 @@ const TEXT = {
     lead: "Arkadaşlarınla aynı yemekleri kendi telefonunuzdan kaydırın; en çok beğenilen yemek masanın seçimi olsun.",
     yourName: "Adın",
     open: "Masa aç",
-    free: "Masa açmak ücretsiz. Arkadaşların uygulamayı indirmeden ve hesapsız katılır.",
+    plusOnly: "Masa açmak Kaydırak Plus ile. Arkadaşların ücretsiz, uygulamayı indirmeden ve hesapsız katılır.",
     whatsapp: "WhatsApp'ta gönder",
     shareResult: "Sonucu paylaş",
     shareCard: "Sonuç kartını paylaş",
@@ -85,7 +85,7 @@ const TEXT = {
     lead: "Swipe the same dishes with friends, each on your own phone; the most liked dish is the table's pick.",
     yourName: "Your name",
     open: "Open a table",
-    free: "Opening a table is free. Friends join without the app and without an account.",
+    plusOnly: "Opening a table needs Kaydırak Plus. Friends join free, without the app and without an account.",
     whatsapp: "Send on WhatsApp",
     shareResult: "Share the result",
     shareCard: "Share result card",
@@ -184,8 +184,8 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
     }
   };
 
-  // Free for everyone since 25 Dec 2026 (it used to need Kaydırak Plus).
   const open = () => {
+    if (!isPlus) return onOpenPlus();
     run(async () => {
       const dishes = pickGroupDishes(dishPool, GROUP_DISH_COUNT).map((d) => d.id);
       setActive(await createGroup(name, dishes, city));
@@ -254,9 +254,9 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
         {!initialCode && (
           <>
             <button className="group-primary" disabled={busy || !name.trim()} onClick={open}>
-              {t.open}
+              {!isPlus && <Crown size={18} />} {t.open}
             </button>
-            <p className="group-small">{t.free}</p>
+            {!isPlus && <p className="group-small">{t.plusOnly}</p>}
             <div className="auth-or"><span>{t.or}</span></div>
           </>
         )}

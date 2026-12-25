@@ -27,7 +27,7 @@ GRUP MASASI: ARKADAŞLARINLA BİRLİKTE SEÇ
 • Arkadaşların uygulamayı indirmeden ve hesap açmadan, tarayıcıdan katılır.
 • Herkes aynı yemekleri kendi telefonundan kaydırır; en çok beğenilen yemek masanın seçimi olur.
 • Sonucu paylaşılabilir bir kartla gruba gönder.
-• Masa açmak ücretsiz.
+• Masayı Kaydırak Plus üyesi açar; katılmak herkes için ücretsiz.
 
 SANA GÖRE MODLAR
 • Gündelik: herkesin sevdiği klasikler.
@@ -41,7 +41,7 @@ DÜRÜST BİLGİ
 • Yemeklere uydurma puan ya da yorum koymuyoruz.
 
 KAYDIRAK PLUS (isteğe bağlı)
-• Reklamsız kaydırma ve yanlışlıkla kaydırdığın yemeği geri alma.
+• Reklamsız kaydırma, yanlışlıkla kaydırdığın yemeği geri alma ve Grup Masası açma.
 
 Hesap açmak isteğe bağlıdır. Gizlilik politikası: https://mstfgkts5.github.io/SweepEat/gizlilik.html
 ```
