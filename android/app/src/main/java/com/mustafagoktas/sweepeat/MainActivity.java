@@ -1,21 +1,19 @@
 package com.mustafagoktas.sweepeat;
 
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.WebViewListener;
-import java.util.Locale;
 
 public class MainActivity extends BridgeActivity {
-
-    // Last values sent to the page (dp), so the script only runs when they change.
-    private int sentTop = -1;
-    private int sentBottom = -1;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -26,74 +24,31 @@ public class MainActivity extends BridgeActivity {
             WebView.setWebContentsDebuggingEnabled(true);
         }
 
-        // Safe areas, measured here as a fallback (December 2026): on some phones the status
-        // bar height reached the page as 0, so the header sat under the clock and the Arena
-        // button under the navigation keys. We measure how much of the WebView the status bar
-        // and the navigation bar really cover and give it to CSS as --kd-safe-top/bottom.
-        // The CSS takes the largest of this, Capacitor's value and the WebView's own value.
-        View decor = getWindow().getDecorView();
-        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> pushSafeArea(false));
-        bridge.addWebViewListener(
-            new WebViewListener() {
-                @Override
-                public void onPageLoaded(WebView webView) {
-                    pushSafeArea(true);
-                }
-            }
-        );
-    }
+        // System bars, handled natively (December 2026).
+        // Before, the page measured the status bar itself through CSS safe-area values. The
+        // status-bar plugin puts the app under the bar at start-up, and on some phones those
+        // values came through as 0, so the header sat under the clock. Now the app always
+        // draws edge to edge and the WebView's parent gets the bars' height as padding, on
+        // every Android version. SystemBars' own inset handling is off (capacitor.config.ts),
+        // so the page sees no insets and needs no safe-area padding of its own.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        pushSafeArea(true);
-    }
-
-    private void pushSafeArea(boolean force) {
-        if (bridge == null) return;
         WebView webView = bridge.getWebView();
-        View decor = getWindow().getDecorView();
-        if (webView == null || webView.getHeight() == 0) return;
-
-        WindowInsetsCompat root = ViewCompat.getRootWindowInsets(decor);
-        int statusTop = 0;
-        int navBottom = 0;
-        if (root != null) {
-            Insets bars = root.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            statusTop = bars.top;
-            navBottom = bars.bottom;
-            if (statusTop == 0 && root.isVisible(WindowInsetsCompat.Type.statusBars())) statusTop = statusBarHeight();
-        } else {
-            statusTop = statusBarHeight();
-        }
-
-        // Where the WebView sits inside the window: anything above/below it is already
-        // outside the bars (e.g. Capacitor padded the window), so only the overlap counts.
-        int[] loc = new int[2];
-        webView.getLocationInWindow(loc);
-        int webTop = loc[1];
-        int webBottomGap = decor.getHeight() - (webTop + webView.getHeight());
-        int overlapTop = Math.max(0, statusTop - webTop);
-        int overlapBottom = Math.max(0, navBottom - webBottomGap);
-
-        float density = getResources().getDisplayMetrics().density;
-        int topDp = Math.round(overlapTop / density);
-        int bottomDp = Math.round(overlapBottom / density);
-        if (!force && topDp == sentTop && bottomDp == sentBottom) return;
-        sentTop = topDp;
-        sentBottom = bottomDp;
-
-        String js = String.format(
-            Locale.US,
-            "try{var s=document.documentElement.style;s.setProperty('--kd-safe-top','%dpx');s.setProperty('--kd-safe-bottom','%dpx');}catch(e){}",
-            topDp,
-            bottomDp
-        );
-        webView.post(() -> webView.evaluateJavascript(js, null));
-    }
-
-    private int statusBarHeight() {
-        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
-        return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
+        View host = (View) webView.getParent();
+        // The strips behind the status bar and the navigation keys: white like the header
+        // and the bottom tab bar.
+        host.setBackgroundColor(Color.WHITE);
+        ViewCompat.setOnApplyWindowInsetsListener(host, (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(sys.left, sys.top, sys.right, Math.max(sys.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(host);
     }
 }
