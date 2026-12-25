@@ -39,7 +39,7 @@ import GroupScreen from "./components/GroupScreen";
 import { readInviteCode } from "./group/group";
 import QuickPick from "./components/QuickPick";
 import MealPicker, { MEAL_ICONS } from "./components/MealPicker";
-import { filterByMeal, MEALS, MEAL_LABELS, type Meal } from "./data/meals";
+import { filterByMeal, mealForHour, MEALS, MEAL_LABELS, type Meal } from "./data/meals";
 import AuthScreen, { type AuthMode } from "./components/AuthScreen";
 import {
   supabase,
@@ -872,6 +872,10 @@ export default function App() {
             current={mealPickerOpen ? meal : null}
             onPick={(m) => {
               setMeal(m);
+              setMealPickerOpen(false);
+            }}
+            onClose={() => {
+              if (meal === null) setMeal(mealForHour(new Date().getHours()));
               setMealPickerOpen(false);
             }}
           />

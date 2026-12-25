@@ -6,7 +6,7 @@
 // Sending never blocks or breaks the app: failures (offline, table missing) are ignored.
 import { supabase } from "../account/account";
 
-export const APP_VERSION = "1.4.8";
+export const APP_VERSION = "1.4.9";
 
 export type AppEvent =
   | "open"

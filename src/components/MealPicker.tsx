@@ -1,5 +1,5 @@
 import React from "react";
-import { Coffee, Sun, Moon } from "lucide-react";
+import { Coffee, Sun, Moon, X } from "lucide-react";
 import { MEALS, MEAL_LABELS, mealForHour, type Meal } from "../data/meals";
 
 interface MealPickerProps {
@@ -8,6 +8,8 @@ interface MealPickerProps {
   modeName: string;
   current: Meal | null;
   onPick: (meal: Meal) => void;
+  // X in the corner: keeps the current meal (or the one for this hour when none is set yet).
+  onClose: () => void;
 }
 
 export const MEAL_ICONS: Record<Meal, React.ReactNode> = {
@@ -22,12 +24,15 @@ const HINT: Record<"tr" | "en", Record<Meal, string>> = {
 };
 
 // "Hangi öğün?" — asked when the app opens and after picking a mode.
-const MealPicker: React.FC<MealPickerProps> = ({ language, modeName, current, onPick }) => {
+const MealPicker: React.FC<MealPickerProps> = ({ language, modeName, current, onPick, onClose }) => {
   const tr = language === "tr";
   const suggested = current ?? mealForHour(new Date().getHours());
   return (
     <div className="meal-picker" role="dialog" aria-modal="true" aria-label={tr ? "Hangi öğün?" : "Which meal?"}>
       <div className="meal-picker-card">
+        <button className="meal-picker-close" onClick={onClose} aria-label={tr ? "Kapat" : "Close"}>
+          <X size={20} />
+        </button>
         <span className="meal-picker-mode">{modeName}</span>
         <h2 className="meal-picker-title">{tr ? "Hangi öğün için bakıyorsun?" : "Which meal are you looking for?"}</h2>
         <div className="meal-picker-options">
