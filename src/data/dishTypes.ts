@@ -75,7 +75,7 @@ const TYPE_BY_KEY: Record<string, DishType> = {
   "kuru-patlican-dolmasi": "sebze",
 
   // Makarna, mantı, pizza
-  "kiymali-makarna": "makarna", "manti": "makarna", "pizza": "makarna",
+  "kiymali-makarna": "makarna", "manti": "makarna",
   "sebzeli-makarna": "makarna", "soslu-makarna": "makarna",
 
   // Hamur işi (pide, börek, gözleme, lahmacun...)
@@ -98,7 +98,7 @@ const TYPE_BY_KEY: Record<string, DishType> = {
   "yumurtali-ispanak": "kahvalti",
 
   // Fast food / sokak lezzeti
-  "hamburger": "fast_food", "islak-hamburger": "fast_food", "vegan-burger": "fast_food",
+  "pizza": "fast_food", "hamburger": "fast_food", "islak-hamburger": "fast_food", "vegan-burger": "fast_food",
   "ayvalik-tostu": "fast_food", "kumpir": "fast_food", "patates-kizartmasi": "fast_food",
   "salcali-tost": "fast_food", "sosisli-sandvic-eco": "fast_food",
 

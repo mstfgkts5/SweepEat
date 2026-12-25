@@ -591,6 +591,18 @@ body {
   color: #ffffff;
 }
 
+.card-ask-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fff3c4;
+  color: #7a5a00;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .card-rating-container {
   display: flex;
   align-items: center;
@@ -3772,4 +3784,36 @@ a.guide-link {
 .winner-restaurant-list.is-soon {
   max-height: none;
   overflow: visible;
+}
+
+/* "Evde yap" interest question on the winner screen */
+.home-cook-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.home-cook-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.04));
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.home-cook-answers {
+  display: flex;
+  gap: 8px;
+}
+.home-cook-answers > button {
+  flex: 1;
+}
+
+/* Grup Masası: WhatsApp share */
+.group-whatsapp {
+  background: #25d366 !important;
+  color: #fff !important;
 }

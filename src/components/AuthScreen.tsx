@@ -33,6 +33,7 @@ const TEXT = {
     resetTitle: "Şifreni sıfırla",
     newPwTitle: "Yeni şifre belirle",
     lead: "Giriş yaparsan modun ve sana özel önerilerin her telefonda seninle gelir.",
+    firstRunLead: "Beğendiklerini kaybetme: hesap açarsan listen ve önerilerin her telefonda seninle gelir.",
     resetLead: "E-postanı yaz, şifre sıfırlama bağlantısı gönderelim.",
     name: "Adın",
     email: "E-posta",
@@ -69,6 +70,7 @@ const TEXT = {
     resetTitle: "Reset your password",
     newPwTitle: "Set a new password",
     lead: "Sign in and your mode and picks follow you to any phone.",
+    firstRunLead: "Keep what you liked: with an account your list and picks follow you to any phone.",
     resetLead: "Enter your e-mail and we will send you a reset link.",
     name: "Your name",
     email: "E-mail",
@@ -198,7 +200,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
 
       <div className="auth-body">
         <h2 className="auth-title">{title}</h2>
-        <p className="auth-lead">{mode === "reset" ? t.resetLead : mode === "newPassword" ? "" : t.lead}</p>
+        <p className="auth-lead">{mode === "reset" ? t.resetLead : mode === "newPassword" ? "" : firstRun ? t.firstRunLead : t.lead}</p>
 
         {giftOffer && mode === "signup" && (
           <p className="gift-note">

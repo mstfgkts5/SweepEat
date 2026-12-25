@@ -13,6 +13,8 @@ import type { EverydaySource } from "./modeLists";
 import type { Mode } from "./modeLists";
 import { localDishKeys } from "./localDishes";
 import { dishTypeFor, isDessertType } from "./dishTypes";
+import { DISH_FIXES } from "./dishFacts";
+import type { DishFix } from "./dishFacts";
 
 // Key of a dish = its photo file name without ".jpg" (see modeLists.ts).
 const keyOf = (item: MenuItem): string => {
@@ -54,6 +56,18 @@ for (const item of [...popularFoodItems, ...mockFoodItems, ...extraFoodItems]) {
 
 const KEY_BY_ITEM_ID = new Map<string, string>();
 
+// Hand-checked corrections from dishFacts.ts (nutrition, tag, comments).
+const applyFix = (item: MenuItem, fix: DishFix | undefined): MenuItem => {
+  if (!fix) return item;
+  const { insights, ...fields } = fix;
+  const aiInsights = { tr: { ...item.aiInsights.tr }, en: { ...item.aiInsights.en } };
+  for (const [mode, text] of Object.entries(insights ?? {})) {
+    aiInsights.tr[mode as keyof typeof aiInsights.tr] = text.tr;
+    aiInsights.en[mode as keyof typeof aiInsights.en] = text.en;
+  }
+  return { ...item, ...fields, aiInsights };
+};
+
 export const allFoodItems: MenuItem[] = [...byKey.entries()]
   .map(([key, item]) => {
     const modes = (Object.keys(MODE_LISTS) as Mode[]).filter((mode) => RANK[mode].has(key));
@@ -61,7 +75,7 @@ export const allFoodItems: MenuItem[] = [...byKey.entries()]
     KEY_BY_ITEM_ID.set(item.id, key);
     // A dish with a web photo uses a local copy once public/images/<key>.jpg exists (works offline).
     const imageUrl = !item.imageUrl.startsWith("/images/") && PHOTOS.has(`${key}.jpg`) ? `/images/${key}.jpg` : item.imageUrl;
-    const merged = { ...item, ...NAME_OVERRIDES[key], imageUrl, modes };
+    const merged = applyFix({ ...item, ...NAME_OVERRIDES[key], imageUrl, modes }, DISH_FIXES[key]);
     return { ...merged, dishType: dishTypeFor(key, merged.category, merged.isVegan) };
   })
   .filter((item) => item.modes.length > 0 && hasPhoto(item))

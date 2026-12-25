@@ -46,6 +46,7 @@ export const translations = {
     courseDessertEmpty: "Bu listede tatlı yok.",
     recoTitle: "Sana Özel Öneriler",
     recoSubtitlePersonal: "Son seçimlerine göre: en çok {type}",
+    recoSubtitleLast: "Son seçimine göre: {type}",
     recoSubtitlePopular: "Henüz seçim yok, en popüler lezzetler",
 
     // Profile Screen
@@ -145,6 +146,7 @@ export const translations = {
     courseDessertEmpty: "No desserts in this list.",
     recoTitle: "Picked For You",
     recoSubtitlePersonal: "Based on your last picks: mostly {type}",
+    recoSubtitleLast: "Based on your last pick: {type}",
     recoSubtitlePopular: "No picks yet, most popular dishes",
 
     // Profile Screen

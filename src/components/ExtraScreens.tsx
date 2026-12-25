@@ -1,7 +1,7 @@
 import AccountSection from "./AccountSection";
 import { initialsOf } from "../account/initials";
 import React, { useState, useMemo, useEffect } from "react";
-import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell, Shield, Users } from "lucide-react";
+import { Gift, Trash2, Trophy, ArrowRight, User, Settings, Check, Sparkles, Navigation, RefreshCw, Award, Leaf, Dumbbell, Utensils, MapPin, Star, Landmark, BookOpen, ChevronRight, Crown, Hourglass, Bell, Shield, Users, ChefHat } from "lucide-react";
 import { PERSONAS, type MenuItem, type Persona } from "../data/mockFood";
 import { translations } from "../data/translations";
 import confetti from "canvas-confetti";
@@ -17,6 +17,13 @@ import type { Course } from "../data/allFood";
 import CourseToggle from "./CourseToggle";
 import { adPrivacyOptionsNeeded, showAdPrivacyOptions } from "../ads/ads";
 import { WEB_APP_URL } from "../account/account";
+import { logEvent } from "../analytics/events";
+
+// Every Maps button (directions or search) counts as a "directions" event.
+const openMaps = (url: string, target: string) => {
+  logEvent("directions");
+  window.open(url, target);
+};
 import Recommendations from "./Recommendations";
 
 // ==========================================
@@ -107,12 +114,19 @@ export const LikedScreen: React.FC<LikedScreenProps> = ({
       ) : (
         <div className="liked-grid">
           {shownLiked.map((item) => (
-            <div key={item.id} className="liked-card-item">
+            <div
+              key={item.id}
+              className="liked-card-item"
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpenItem(item)}
+              onKeyDown={(e) => { if (e.key === "Enter") onOpenItem(item); }}
+            >
               <img src={item.imageUrl} alt={language === "tr" ? item.nameTr : item.nameEn} className="liked-card-img" />
               <div className="liked-card-info">
                 <span className="liked-card-name">{language === "tr" ? item.nameTr : item.nameEn}</span>
               </div>
-              <button className="liked-card-remove" onClick={() => onRemove(item)}>
+              <button className="liked-card-remove" aria-label={language === "tr" ? "Listeden çıkar" : "Remove"} onClick={(e) => { e.stopPropagation(); onRemove(item); }}>
                 <Trash2 size={16} />
               </button>
             </div>
@@ -405,7 +419,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="setting-card" style={{ gap: "16px" }}>
         <div className="setting-row" style={{ borderBottom: "none" }}>
           <span className="setting-title" style={{ fontWeight: 500 }}>{t.profileVersionLabel}</span>
-          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.7</span>
+          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>v1.4.8</span>
         </div>
       </div>
     </div>
@@ -586,7 +600,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
   };
   const searchDishOnMaps = () => {
     const q = encodeURIComponent(`${champion.nameTr} ${userCity}`);
-    window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
+    openMaps(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
   };
 
   // There is no ordering integration: the main button gives honest directions to the
@@ -595,7 +609,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
   const handleDirections = () => {
     if (!bestRestaurant) return searchDishOnMaps();
     const place = [bestRestaurant.name, bestRestaurant.address || bestRestaurant.area, restaurantCity].filter(Boolean).join(" ");
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`, "_blank");
+    openMaps(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`, "_blank");
   };
 
   return (
@@ -720,7 +734,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
                 className="restaurant-maps-btn"
                 onClick={() => {
                   const q = encodeURIComponent(`${champion.nameTr} ${userCity}`);
-                  window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
+                  openMaps(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
                 }}
               >
                 <MapPin size={11} />
@@ -791,7 +805,7 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
                   onClick={() => {
                     const query = encodeURIComponent(`${rest.name} ${rest.area} ${restaurantCity}`);
                     const url = rest.mapsUri || `https://www.google.com/maps/search/?api=1&query=${query}`;
-                    window.open(url, "_blank");
+                    openMaps(url, "_blank");
                   }}
                 >
                   <MapPin size={11} />
@@ -821,11 +835,55 @@ export const WinnerScreen: React.FC<WinnerScreenProps> = ({
             {language === "tr" ? `${bestRestaurant.name} için yol tarifi açılır` : `Opens directions to ${bestRestaurant.name}`}
           </span>
         )}
+        <HomeCookAsk dishKey={champion.id} language={language} />
         <button className="secondary-btn" onClick={onRestart} style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px" }}>
           <RefreshCw size={16} /> {t.winnerReturnBtn}
         </button>
       </div>
     </div>
   );
+};
+
+// "Evde yap": recipes are not built yet. The button measures interest: a tap asks
+// "Yakında, ister misin?" and the answer is logged (plan: build recipes only if
+// more than 20% of deciders tap it).
+const HomeCookAsk: React.FC<{ dishKey: string; language: "tr" | "en" }> = ({ dishKey, language }) => {
+  const [step, setStep] = useState<"button" | "ask" | "thanks">("button");
+  const tr = language === "tr";
+  if (step === "button") {
+    return (
+      <button
+        className="secondary-btn home-cook-btn"
+        onClick={() => {
+          logEvent("home_cook_tap", { dish: dishKey });
+          setStep("ask");
+        }}
+      >
+        <ChefHat size={16} /> {tr ? "Evde yap" : "Cook it at home"}
+      </button>
+    );
+  }
+  if (step === "ask") {
+    return (
+      <div className="home-cook-ask" role="group" aria-label={tr ? "Tarif özelliği" : "Recipe feature"}>
+        <span>{tr ? "Tarifler yakında geliyor. İster misin?" : "Recipes are coming soon. Would you like them?"}</span>
+        <div className="home-cook-answers">
+          {[true, false].map((yes) => (
+            <button
+              key={String(yes)}
+              className={yes ? "action-btn" : "secondary-btn"}
+              onClick={() => {
+                logEvent("home_cook_answer", { dish: dishKey, want: yes });
+                setStep("thanks");
+              }}
+            >
+              {yes ? (tr ? "Evet, isterim" : "Yes, please") : tr ? "Hayır" : "No"}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return <span className="order-btn-hint">{tr ? "Teşekkürler, not aldık." : "Thanks, noted."}</span>;
 };
 
