@@ -1,3 +1,13 @@
+/* Safe areas (status bar on top, navigation keys at the bottom). Three sources, the largest wins:
+   --safe-area-inset-*  Capacitor SystemBars
+   env(safe-area-inset-*)  the WebView itself
+   --kd-safe-*  MainActivity measures how much of the WebView the bars really cover.
+   On some phones the first two said 0 on top, so the header slid under the clock (Dec 2026). */
+:root {
+  --sat: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), var(--kd-safe-top, 0px));
+  --sab: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px), var(--kd-safe-bottom, 0px));
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 :root {
@@ -129,7 +139,7 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 1;
-  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  padding-top: var(--sat);
   padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
@@ -324,13 +334,13 @@ body {
 
 /* Bottom Navigation Bar */
 .bottom-nav {
-  height: calc(72px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  height: calc(72px + var(--sab));
   background-color: var(--card-white);
   border-top: 1px solid var(--border-color);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--sab);
   z-index: 5;
 }
 
@@ -1080,7 +1090,7 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 20px 20px calc(20px + var(--sab));
   overflow-y: auto;
   color: var(--text-primary);
   align-items: center;
@@ -1194,7 +1204,7 @@ body {
   display: flex;
   flex-direction: column;
   padding: 24px;
-  padding-bottom: 40px;
+  padding-bottom: calc(40px + var(--sab));
   align-items: center;
   justify-content: flex-start;
   text-align: center;
@@ -1849,7 +1859,7 @@ body {
 /* Detected-province toast */
 .city-toast {
   position: absolute;
-  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 58px);
+  top: calc(var(--sat) + 58px);
   left: 50%;
   pointer-events: none;
   transform: translateX(-50%);
@@ -2051,7 +2061,7 @@ body {
   z-index: 300;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 18px) 24px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 24px);
+  padding: calc(var(--sat) + 18px) 24px calc(var(--sab) + 24px);
   background: var(--bg-phone);
   animation: ob-fade 0.3s ease-out;
 }
@@ -2653,7 +2663,7 @@ a.guide-link {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 24px max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: max(16px, var(--sat)) 24px max(24px, var(--sab));
   animation: authIn 0.25s ease-out;
 }
 
@@ -3161,7 +3171,7 @@ a.guide-link {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 20px max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: max(16px, var(--sat)) 20px max(20px, var(--sab));
   animation: authIn 0.25s ease-out;
 }
 
@@ -3432,13 +3442,14 @@ a.guide-link {
 }
 
 .meal-picker-card {
+  position: relative;
   width: 100%;
   max-width: 480px;
   box-sizing: border-box;
   background: #FFFFFF;
   border-top-left-radius: 28px;
   border-top-right-radius: 28px;
-  padding: 24px 20px max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 24px 20px max(24px, var(--sab));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3816,4 +3827,21 @@ a.guide-link {
 .group-whatsapp {
   background: #25d366 !important;
   color: #fff !important;
+}
+
+/* Close (X) on the meal question */
+.meal-picker-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #E8ECF2;
+  color: #1D2D44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
