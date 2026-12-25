@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { X, Users, Crown, Share2, Check, Trophy, Clock } from "lucide-react";
+import { X, Users, Share2, Check, Trophy, Clock, MessageCircle, Image as ImageIcon } from "lucide-react";
 import type { MenuItem } from "../data/mockFood";
 import SwipeDeck from "./SwipeDeck";
 import {
@@ -22,6 +22,8 @@ import {
   type GroupSession,
   type GroupState
 } from "../group/group";
+import { drawResultCard, resultShareText, whatsappUrl } from "../group/resultCard";
+import { shareInvite } from "../plus/invite";
 
 interface GroupScreenProps {
   language: "tr" | "en";
@@ -46,14 +48,17 @@ const TEXT = {
     lead: "Arkadaşlarınla aynı yemekleri kendi telefonunuzdan kaydırın; en çok beğenilen yemek masanın seçimi olsun.",
     yourName: "Adın",
     open: "Masa aç",
-    plusOnly: "Masa açmak Kaydırak Plus ile",
+    free: "Masa açmak ücretsiz. Arkadaşların uygulamayı indirmeden ve hesapsız katılır.",
+    whatsapp: "WhatsApp'ta gönder",
+    shareResult: "Sonucu paylaş",
+    shareCard: "Sonuç kartını paylaş",
     or: "ya da bir masaya katıl",
     code: "Masa kodu",
     join: "Katıl",
     lobbyTitle: "Masa kodu",
-    shareHint: "Davet linkini gönder: arkadaşın linke dokununca kod hazır gelir, uygulaması olmasa da tarayıcıdan katılır.",
+    shareHint: "Davet linkini gönder: arkadaşın linke dokununca kod hazır gelir; uygulama ve hesap gerekmez, tarayıcıdan katılır.",
     share: "Davet linkini paylaş",
-    copied: "Davet linki kopyalandı",
+    copied: "Kopyalandı",
     invited: "Davet linkiyle geldin. Adını yaz ve katıl.",
     members: "Masadakiler",
     host: "masa sahibi",
@@ -80,14 +85,17 @@ const TEXT = {
     lead: "Swipe the same dishes with friends, each on your own phone; the most liked dish is the table's pick.",
     yourName: "Your name",
     open: "Open a table",
-    plusOnly: "Opening a table needs Kaydırak Plus",
+    free: "Opening a table is free. Friends join without the app and without an account.",
+    whatsapp: "Send on WhatsApp",
+    shareResult: "Share the result",
+    shareCard: "Share result card",
     or: "or join a table",
     code: "Table code",
     join: "Join",
     lobbyTitle: "Table code",
-    shareHint: "Send the invite link: the code is filled in when a friend taps it, and they can join from the browser without the app.",
+    shareHint: "Send the invite link: the code is filled in when a friend taps it; no app or account needed, they join from the browser.",
     share: "Share invite link",
-    copied: "Invite link copied",
+    copied: "Copied",
     invited: "You came with an invite link. Enter your name and join.",
     members: "At the table",
     host: "host",
@@ -176,8 +184,8 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
     }
   };
 
+  // Free for everyone since 25 Dec 2026 (it used to need Kaydırak Plus).
   const open = () => {
-    if (!isPlus) return onOpenPlus();
     run(async () => {
       const dishes = pickGroupDishes(dishPool, GROUP_DISH_COUNT).map((d) => d.id);
       setActive(await createGroup(name, dishes, city));
@@ -246,9 +254,9 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
         {!initialCode && (
           <>
             <button className="group-primary" disabled={busy || !name.trim()} onClick={open}>
-              {!isPlus && <Crown size={18} />} {t.open}
+              {t.open}
             </button>
-            {!isPlus && <p className="group-small">{t.plusOnly}</p>}
+            <p className="group-small">{t.free}</p>
             <div className="auth-or"><span>{t.or}</span></div>
           </>
         )}
@@ -281,6 +289,9 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
         <span className="auth-label">{t.lobbyTitle}</span>
         <div className="group-code" aria-label={state.code.split("").join(" ")}>{state.code}</div>
         <p className="group-small">{t.shareHint}</p>
+        <button className="group-primary group-whatsapp" onClick={() => window.open(whatsappUrl(t.shareText(state.code)), "_blank")}>
+          <MessageCircle size={18} /> {t.whatsapp}
+        </button>
         <button className="group-secondary" onClick={share}>
           <Share2 size={18} /> {t.share}
         </button>
@@ -358,6 +369,31 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
     const results = state.results ?? [];
     const winners = groupWinners(results);
     const total = state.members.length;
+    const toCard = (r: { dish_id: string; likes: number }) => {
+      const item = byId.get(r.dish_id);
+      return item ? { name: language === "tr" ? item.nameTr : item.nameEn, imageUrl: item.imageUrl, likes: r.likes } : null;
+    };
+    const winnerResult = results.find((r) => winners.includes(r.dish_id));
+    const winnerDish = winnerResult ? toCard(winnerResult) ?? undefined : undefined;
+    const runnersUp = results
+      .filter((r) => r.likes > 0 && r !== winnerResult)
+      .map(toCard)
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+    const resultText = resultShareText(winnerDish, total, language);
+    // Image card where the phone can share files (web share), else the text.
+    const shareCard = () =>
+      run(async () => {
+        const blob = winnerDish ? await drawResultCard(winnerDish, runnersUp, total, language) : null;
+        const file = blob ? new File([blob], "kaydirak-masa.png", { type: "image/png" }) : null;
+        if (file && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], text: resultText }).catch(() => undefined);
+          return;
+        }
+        if (await shareInvite(resultText)) {
+          setNote(t.copied);
+          setTimeout(() => setNote(null), 2000);
+        }
+      });
     body = (
       <div className="group-body">
         <h3 className="group-subtitle"><Trophy size={22} /> {t.resultsTitle}</h3>
@@ -386,6 +422,15 @@ const GroupScreen: React.FC<GroupScreenProps> = ({
               );
             })}
         </ul>
+        <button className="group-primary group-whatsapp" onClick={() => window.open(whatsappUrl(resultText), "_blank")}>
+          <MessageCircle size={18} /> {t.whatsapp}
+        </button>
+        {winnerDish && (
+          <button className="group-secondary" disabled={busy} onClick={shareCard}>
+            <ImageIcon size={18} /> {t.shareCard}
+          </button>
+        )}
+        {note && <p className="group-small" role="status">{note}</p>}
         <button className="group-secondary" onClick={() => setActive(null)}>{t.newTable}</button>
       </div>
     );

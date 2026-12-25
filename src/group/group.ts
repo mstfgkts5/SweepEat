@@ -6,6 +6,7 @@
 // with the most likes win. Server side: Supabase functions group_* (see the migration);
 // each phone keeps a secret member token and checks the table every 2 seconds.
 // ==========================================
+import { logEvent } from "../analytics/events";
 import { supabase, WEB_APP_URL } from "../account/account";
 
 export const GROUP_DISH_COUNT = 12;
@@ -91,10 +92,16 @@ const call = async <T>(fn: string, args: Record<string, unknown>): Promise<T> =>
 };
 
 export const createGroup = (name: string, dishIds: string[], city: string) =>
-  call<GroupSession>("group_create", { p_name: name.trim(), p_dish_ids: dishIds, p_city: city });
+  call<GroupSession>("group_create", { p_name: name.trim(), p_dish_ids: dishIds, p_city: city }).then((s) => {
+    logEvent("table_create");
+    return s;
+  });
 
 export const joinGroup = (code: string, name: string) =>
-  call<GroupSession>("group_join", { p_code: code, p_name: name.trim() });
+  call<GroupSession>("group_join", { p_code: code, p_name: name.trim() }).then((s) => {
+    logEvent("table_join");
+    return s;
+  });
 
 export const startGroup = (s: GroupSession) => call<void>("group_start", { p_code: s.code, p_token: s.token });
 

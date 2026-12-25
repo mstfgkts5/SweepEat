@@ -1,5 +1,5 @@
 // ==========================================
-// Kaydırak Plus: turns the ad cards off and unlocks undo and Group Table.
+// Kaydırak Plus: turns the ad cards off and unlocks undo. (Group Table is free since 25 Dec 2026.)
 //
 // Play Console must have two products:
 //   1. Subscription "kaydirak_plus" with three auto-renewing base plans:

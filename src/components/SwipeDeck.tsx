@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { X, Heart, Sparkles, Star, RotateCcw, Lock } from "lucide-react";
+import { X, Heart, Sparkles, RotateCcw, Lock, Leaf } from "lucide-react";
 import type { MenuItem } from "../data/mockFood";
 import { translations } from "../data/translations";
 import { adDue, adsSupported } from "../ads/ads";
@@ -27,6 +27,8 @@ interface SwipeDeckProps {
   // The "Yapay Zeka Analizi" button on the card. Off since 19 Nov 2026 (the dish detail
   // still opens from Beğenilenler); kept as a switch in case it comes back.
   showInsight?: boolean;
+  // Vegan mode: dishes whose recipe varies get an "ask the restaurant" chip.
+  askRestaurant?: (item: MenuItem) => boolean;
 }
 
 export const SwipeDeck: React.FC<SwipeDeckProps> = ({
@@ -38,6 +40,7 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
   adsEnabled = true,
   onOpenPlus = () => undefined,
   isPlus = false,
+  askRestaurant = () => false,
   onUndo,
   canUndo = false,
   showInsight = false
@@ -292,13 +295,15 @@ export const SwipeDeck: React.FC<SwipeDeckProps> = ({
           <div className="card-body">
             <span className="card-title">{language === "tr" ? activeItem.nameTr : activeItem.nameEn}</span>
 
-            <div className="card-subtitle-row">
-              <div className="card-rating-container">
-                <Star size={14} />
-                <strong>{activeItem.rating}</strong>
-                <span className="card-review-count">({activeItem.reviewCount})</span>
+            {/* No star rating: the dish ratings had no source (removed 25 Dec 2026). */}
+            {askRestaurant(activeItem) && (
+              <div className="card-subtitle-row">
+                <span className="card-ask-chip">
+                  <Leaf size={12} />
+                  {language === "tr" ? "Tarife göre değişir: restorana sor" : "Recipe varies: ask the restaurant"}
+                </span>
               </div>
-            </div>
+            )}
 
             <div className="card-nutrients">
               <span className="nutrient-tag">{activeItem.calories} kcal</span>

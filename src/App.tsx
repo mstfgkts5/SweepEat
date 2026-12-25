@@ -16,6 +16,8 @@ import { personalDeck, seededRandom } from "./data/personalDeck";
 import { loadDeckMemory, rememberSwipe } from "./data/deckMemory";
 import { hasVerifiedPlaces } from "./data/restaurantMatch";
 import type { Course } from "./data/allFood";
+import { veganStatusOf } from "./data/dishFacts";
+import { logEvent, logFirstLikeOnce, daysSinceFirstOpen } from "./analytics/events";
 import { recommend, rankTypes } from "./data/recommend";
 import { DISH_TYPE_LABELS } from "./data/dishTypes";
 import { loadRecentSelections, addRecentSelection, saveRecentSelections } from "./data/selectionHistory";
@@ -195,15 +197,21 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // First run: right after the splash, offer to create an account (with "continue as guest").
-  // The first-run guide comes after this screen is closed.
+  // Likes in this session. The one-time account offer waits for the first few likes, so a
+  // new user tries the app before being asked to sign up (it used to open on the first screen).
+  const [sessionLikes, setSessionLikes] = useState(0);
+  // Measurement: one "open" per app start, with days since the first open (return rate).
   useEffect(() => {
+    logEvent("open", { d: daysSinceFirstOpen() });
+  }, []);
+  const SIGNUP_OFFER_AFTER_LIKES = 3;
+  useEffect(() => {
+    if (sessionLikes < SIGNUP_OFFER_AFTER_LIKES) return;
     if (showSplash || showGroup || !authChecked || authUser || isAuthPromptDone()) return;
     setAuthScreen((cur) => cur ?? { mode: "signup", firstRun: true });
-  }, [showSplash, showGroup, authChecked, authUser]);
-  // The guide waits until the sign-up offer is decided, so the two never overlap.
-  const signupOfferPending =
-    !authChecked || authScreen?.firstRun === true || (!authUser && !showGroup && !isAuthPromptDone());
+  }, [sessionLikes, showSplash, showGroup, authChecked, authUser]);
+  // The guide waits only while the account offer is on screen, so the two never overlap.
+  const signupOfferPending = !authChecked || authScreen?.firstRun === true;
 
   const closeAuthScreen = () => {
     setAuthScreen((cur) => {
@@ -418,6 +426,8 @@ export default function App() {
     setSwipeHistory((prev) => [...prev.slice(-19), { item, direction }]);
 
     if (direction === "right") {
+      setSessionLikes((n) => n + 1);
+      logFirstLikeOnce();
       rememberSelection(item);
       setLikedPool((prev) => {
         if (prev.find((x) => x.id === item.id)) return prev;
@@ -514,8 +524,14 @@ export default function App() {
   const topType = rankTypes(
     recentSelections.map((id) => mockFoodItems.find((x) => x.id === id)).filter((x): x is MenuItem => x !== undefined)
   )[0];
+  const recentItems = recentSelections.map((id) => mockFoodItems.find((x) => x.id === id)).filter((x): x is MenuItem => x !== undefined);
+  const topTypeCount = topType ? recentItems.filter((x) => x.dishType === topType).length : 0;
+  // "en çok" only when that type was picked at least twice; one pick says "son seçimin".
   const recoSubtitle = topType
-    ? t.recoSubtitlePersonal.replace("{type}", DISH_TYPE_LABELS[language][topType].toLocaleLowerCase(language === "tr" ? "tr-TR" : "en-US"))
+    ? (topTypeCount >= 2 ? t.recoSubtitlePersonal : t.recoSubtitleLast).replace(
+        "{type}",
+        DISH_TYPE_LABELS[language][topType].toLocaleLowerCase(language === "tr" ? "tr-TR" : "en-US")
+      )
     : t.recoSubtitlePopular;
 
   // Ranked once per opening: mode, course, meal, recent picks; dishes already swiped left out.
@@ -532,6 +548,7 @@ export default function App() {
           onCancel={() => setIsTournamentActive(false)}
           onFinish={(champ) => {
             rememberSelection(champ);
+            logEvent("decision", { via: "arena" });
             setTournamentChampion({ item: champ, commentary: "" });
             setIsTournamentActive(false);
           }}
@@ -590,6 +607,7 @@ export default function App() {
               isPlus={isPlus}
               onUndo={handleUndoSwipe}
               canUndo={swipeHistory.length > 0}
+              askRestaurant={(item) => activePersona === "vegan" && veganStatusOf(dishKeyOf(item)) === "ask"}
             />
           </div>
         );
@@ -795,6 +813,7 @@ export default function App() {
               setShowGroup(false);
               setActiveTab("explore");
               setIsTournamentActive(false);
+              logEvent("decision", { via: "table" });
               setTournamentChampion({ item, commentary: "", label: language === "tr" ? "Grup Masasının seçimi" : "The table's pick", keepDeck: true });
             }}
             initialCode={inviteCode}
@@ -842,7 +861,6 @@ export default function App() {
             item={selectedInsightItem}
             onClose={() => setSelectedInsightItem(null)}
             activePersona={activePersona}
-            onChangePersona={(p) => setActivePersona(p)}
             language={language}
           />
         )}
@@ -881,6 +899,7 @@ export default function App() {
             onPick={(item) => {
               rememberSelection(item);
               setQuickPage(null);
+              logEvent("decision", { via: "quick" });
               setTournamentChampion({ item, commentary: "", label: language === "tr" ? "Hızlı Kararın" : "Your Quick Pick", keepDeck: true });
             }}
           />
