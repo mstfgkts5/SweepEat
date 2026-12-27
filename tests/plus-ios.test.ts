@@ -7,6 +7,16 @@ import { createServer } from "vite";
 const calls: { method: string; options: Record<string, unknown> }[] = [];
 const product = (identifier: string, price: number) => ({ identifier, price, priceString: `₺${price}`, currencyCode: "TRY" });
 let entitlements: { productIdentifier: string; revocationDate?: string }[] = [];
+// A phone's storage: the early-user mark is written here.
+const storage = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => void storage.set(k, v),
+    removeItem: (k: string) => void storage.delete(k)
+  }
+});
 Object.assign(globalThis, {
   webkit: { messageHandlers: { bridge: {} } },
   Capacitor: {
@@ -45,6 +55,7 @@ test("on iPhone Plus is sold and checked with the App Store product IDs", async 
     // and no screen offers it, while the store code below keeps working.
     assert.equal(plus.plusSupported(), plus.IOS_STORE_OPEN);
     assert.equal(plus.plusFree(), !plus.IOS_STORE_OPEN);
+    if (!plus.IOS_STORE_OPEN) assert.equal(storage.get(plus.IOS_EARLY_KEY), "1", "free-period user marked for later");
     assert.equal(plus.storeName(), "App Store");
 
     const plans = (await plus.loadPlusPlans()) as { planId: string; amount: number }[];
