@@ -5,7 +5,7 @@
 // The length is set on the server (plus_campaign.trial_days).
 // ==========================================
 import { supabase } from "../account/account";
-import { plusSupported } from "./plus";
+import { hasStore } from "./plus";
 
 const DAY = 86_400_000;
 
@@ -64,7 +64,7 @@ export const syncClock = (answer: unknown) => {
 let devicePromise: Promise<string | null> | null = null;
 export const deviceHash = (): Promise<string | null> => {
   devicePromise ??= (async () => {
-    if (!plusSupported()) return null;
+    if (!hasStore()) return null;
     try {
       const { Device } = await import("@capacitor/device");
       const { identifier } = await Device.getId();

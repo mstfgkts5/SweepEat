@@ -28,7 +28,7 @@ import { translations } from "./data/translations";
 import { hasRestaurantData } from "./data/provinces";
 import { getPersonaInsight } from "./data/insights";
 import { prepareAds } from "./ads/ads";
-import { checkPlus, loadSavedPlus } from "./plus/plus";
+import { checkPlus, loadSavedPlus, plusFree } from "./plus/plus";
 import { askPlusAccount, giftActive, giftPlacesLeft, loadSavedGift, saveGift, type PlusGift } from "./plus/gift";
 import { inviteResultText, loadPendingInvite, redeemInvite, savePendingInvite, type InviteInfo } from "./plus/invite";
 import { appNow, askTrial, loadSavedTrial, loadShownNotes, saveShownNotes, trialActive, trialDaysLeft, trialNote, type PlusTrial, type TrialNote } from "./plus/trial";
@@ -136,7 +136,9 @@ export default function App() {
   const [visit, setVisit] = useState(0);
   const hasGift = giftActive(gift, now);
   const hasTrial = trialActive(trial, now);
-  const isPlus = boughtPlus || hasGift || hasTrial;
+  // iPhone without App Store sales yet: everything Plus gives is free (see IOS_STORE_OPEN).
+  const freePlus = plusFree();
+  const isPlus = freePlus || boughtPlus || hasGift || hasTrial;
   useEffect(() => {
     const timer = setInterval(() => setNow(appNow()), 60_000);
     const onVisible = () => {
@@ -152,6 +154,7 @@ export default function App() {
   }, []);
   const [showPlus, setShowPlus] = useState(false);
   useEffect(() => {
+    if (freePlus) return;
     checkPlus().then((on) => {
       if (on !== null) setBoughtPlus(on);
     });
@@ -160,7 +163,7 @@ export default function App() {
       setNow(appNow());
     });
     giftPlacesLeft().then(setGiftLeft, () => undefined);
-  }, [visit]);
+  }, [visit, freePlus]);
 
   // Account (optional): Supabase session, the login screen, and settings synced to the account.
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -223,7 +226,7 @@ export default function App() {
   // Free time and the invite code follow the account: asked for on every start while signed in,
   // dropped on sign-out. A friend's code typed at sign-up is used first.
   useEffect(() => {
-    if (!authUser) return;
+    if (!authUser || freePlus) return;
     const userId = authUser.id;
     let cancelled = false;
     const load = async () => {
@@ -257,7 +260,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authUser?.id, visit]);
+  }, [authUser?.id, visit, freePlus]);
 
   // On sign-in: take the account's mode, language and recent picks.
   useEffect(() => {
@@ -360,7 +363,9 @@ export default function App() {
   }, [cityToast, showSplash]);
   // Plus notes (gift received; free week started, last day, ended) wait for the meal question,
   // then stay 6 s. Trial notes are left out for someone who has Plus another way.
-  const plusNote: TrialNote | "gift" | null = giftToast
+  const plusNote: TrialNote | "gift" | null = freePlus
+    ? null
+    : giftToast
     ? "gift"
     : boughtPlus || hasGift ? null : trialNote(trial, now, shownNotes);
   const visibleNote = !showSplash && !showOnboarding && !authScreen && meal !== null ? plusNote : null;
@@ -634,8 +639,8 @@ export default function App() {
             setLanguage={setLanguage}
             onShowGuide={() => setShowOnboarding(true)}
             isPlus={isPlus}
-            onOpenPlus={() => setShowPlus(true)}
-            onOpenInvite={() => setShowInvite(true)}
+            onOpenPlus={freePlus ? undefined : () => setShowPlus(true)}
+            onOpenInvite={freePlus ? undefined : () => setShowInvite(true)}
             onOpenGroup={() => setShowGroup(true)}
             giftOffer={!boughtPlus && !hasGift && !authUser && giftLeft > 0}
             trialDaysLeft={!boughtPlus && !hasGift && hasTrial && trial ? trialDaysLeft(trial, now) : null}
@@ -794,7 +799,7 @@ export default function App() {
             language={language}
             initialMode={authScreen.mode}
             firstRun={authScreen.firstRun}
-            giftOffer={!boughtPlus && !hasGift && giftLeft > 0}
+            giftOffer={!freePlus && !boughtPlus && !hasGift && giftLeft > 0}
             onClose={closeAuthScreen}
           />
         )}
@@ -820,7 +825,7 @@ export default function App() {
           />
         )}
 
-        {!showSplash && showPlus && (
+        {!showSplash && showPlus && !freePlus && (
           <PlusSheet
             language={language}
             isPlus={boughtPlus}
@@ -837,7 +842,7 @@ export default function App() {
           />
         )}
 
-        {!showSplash && showInvite && (
+        {!showSplash && showInvite && !freePlus && (
           <InviteSheet
             language={language}
             signedIn={authUser !== null}

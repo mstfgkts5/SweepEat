@@ -41,7 +41,10 @@ test("on iPhone Plus is sold and checked with the App Store product IDs", async 
   const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
   try {
     const plus = await server.ssrLoadModule("/src/plus/plus.ts");
-    assert.equal(plus.plusSupported(), true);
+    // Sales wait for the App Store's Paid Apps agreement: until then Plus is free on iPhone
+    // and no screen offers it, while the store code below keeps working.
+    assert.equal(plus.plusSupported(), plus.IOS_STORE_OPEN);
+    assert.equal(plus.plusFree(), !plus.IOS_STORE_OPEN);
     assert.equal(plus.storeName(), "App Store");
 
     const plans = (await plus.loadPlusPlans()) as { planId: string; amount: number }[];
