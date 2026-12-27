@@ -4,7 +4,15 @@
 // "Kaydırak" and where to get the app. Photos come from the app's own images folder,
 // so the canvas is never "tainted" and can be exported.
 
+import { Capacitor } from "@capacitor/core";
+
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=com.mustafagoktas.sweepeat";
+export const APP_STORE_URL = "https://apps.apple.com/tr/app/id6852038093";
+
+// Shared from an iPhone, the link and the card point to the App Store (Apple does not allow
+// an iPhone app to send people to another store); everywhere else to Google Play.
+const onIphone = (): boolean => Capacitor.getPlatform() === "ios";
+export const storeUrl = (): string => (onIphone() ? APP_STORE_URL : PLAY_URL);
 
 export const whatsappUrl = (text: string): string => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
@@ -17,12 +25,12 @@ export interface CardDish {
 export const resultShareText = (winner: CardDish | undefined, total: number, language: "tr" | "en"): string => {
   if (!winner) {
     return language === "tr"
-      ? `Grup Masası'nda bu sefer ortak favori çıkmadı. Kaydırak'la tekrar deneyelim: ${PLAY_URL}`
-      : `No shared favourite at our Group Table this time. Let's try again on Kaydırak: ${PLAY_URL}`;
+      ? `Grup Masası'nda bu sefer ortak favori çıkmadı. Kaydırak'la tekrar deneyelim: ${storeUrl()}`
+      : `No shared favourite at our Group Table this time. Let's try again on Kaydırak: ${storeUrl()}`;
   }
   return language === "tr"
-    ? `Masanın seçimi: ${winner.name} (${winner.likes}/${total} kişi beğendi). Kaydırak'la birlikte seçtik: ${PLAY_URL}`
-    : `The table's pick: ${winner.name} (${winner.likes}/${total} liked it). We chose it together on Kaydırak: ${PLAY_URL}`;
+    ? `Masanın seçimi: ${winner.name} (${winner.likes}/${total} kişi beğendi). Kaydırak'la birlikte seçtik: ${storeUrl()}`
+    : `The table's pick: ${winner.name} (${winner.likes}/${total} liked it). We chose it together on Kaydırak: ${storeUrl()}`;
 };
 
 const loadImage = (src: string): Promise<HTMLImageElement | null> =>
@@ -123,7 +131,9 @@ export const drawResultCard = async (
   ctx.fillText("Kaydırak", W / 2, H - 90);
   ctx.fillStyle = "rgba(255,255,255,0.7)";
   ctx.font = font(600, 30);
-  ctx.fillText(language === "tr" ? "Google Play'de ücretsiz" : "Free on Google Play", W / 2, H - 45);
+  const store = onIphone() ? "App Store" : "Google Play";
+  const storeTr = onIphone() ? "App Store'da" : "Google Play'de";
+  ctx.fillText(language === "tr" ? `${storeTr} ücretsiz` : `Free on ${store}`, W / 2, H - 45);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 };

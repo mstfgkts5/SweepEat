@@ -55,7 +55,17 @@ export const IOS_PRODUCT_ID: Record<PlusPlanId, string> = {
 const PLUS_KEY = "kaydirak_plus_v1";
 
 const isIos = (): boolean => Capacitor.getPlatform() === "ios";
-export const plusSupported = (): boolean => Capacitor.getPlatform() === "android" || isIos();
+
+// iPhone sales are off until the App Store's Paid Apps agreement (bank and tax details) is
+// active. Until then every Plus feature is free on iPhone: no ads, undo and Group Table open,
+// and no Plus screen, trial, gift or invite offers. Set to true in the release that sends the
+// four Plus products to App Store review.
+export const IOS_STORE_OPEN = false;
+export const plusFree = (): boolean => isIos() && !IOS_STORE_OPEN;
+// The store code itself works on both phones (kept tested on iPhone while sales are off);
+// plusSupported is what the screens use to offer Plus at all.
+export const hasStore = (): boolean => Capacitor.getPlatform() === "android" || isIos();
+export const plusSupported = (): boolean => hasStore() && !plusFree();
 
 // The store's name for the texts on screen.
 export const storeName = (): string => (isIos() ? "App Store" : "Google Play");
@@ -153,7 +163,7 @@ const INAPP = "inapp" as PurchaseType;
 // Ask Google Play whether this account has Plus (a subscription or lifetime). Returns
 // null when Play cannot be reached (offline), so the caller keeps the remembered state.
 export const checkPlus = async (): Promise<boolean | null> => {
-  if (!plusSupported()) return false;
+  if (!hasStore()) return false;
   try {
     const { NativePurchases: np } = await plugin();
     if (isIos()) {
@@ -177,7 +187,7 @@ export const checkPlus = async (): Promise<boolean | null> => {
 
 // All plans Play offers, in PLUS_PLANS order. A plan missing in Play Console is skipped.
 export const loadPlusPlans = async (): Promise<PlusPlan[]> => {
-  if (!plusSupported()) return [];
+  if (!hasStore()) return [];
   const { NativePurchases: np } = await plugin();
   if (isIos()) {
     // The App Store answers all four products in one call (product type is Android only).
@@ -239,7 +249,7 @@ export const buyPlus = async (plan: PlusPlan): Promise<boolean> => {
 // "Satın alımları geri yükle": a new phone or a reinstall with the same Google account / Apple ID.
 // Apple requires this button on iPhone; there it asks the App Store to sync.
 export const restorePlus = async (): Promise<boolean> => {
-  if (!plusSupported()) return false;
+  if (!hasStore()) return false;
   try {
     const { NativePurchases: np } = await plugin();
     await np.restorePurchases();
