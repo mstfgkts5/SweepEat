@@ -93,6 +93,13 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
           test -d "$RUNNER_TEMP/Kaydirak.xcarchive" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
+          # An unsigned app carries no entitlements, and the export keeps only what the app
+          # already has. Give it a throwaway (ad-hoc) signature that holds them; the export
+          # then replaces it with the real App Store signature.
+          APP="$RUNNER_TEMP/Kaydirak.xcarchive/Products/Applications/App.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | grep -q "com.apple.developer.applesignin"
 
       - name: Upload to App Store Connect
         env:
