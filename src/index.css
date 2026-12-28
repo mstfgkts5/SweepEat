@@ -2873,6 +2873,42 @@ a.guide-link {
   text-underline-offset: 3px;
 }
 
+.auth-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid #D5DBE3;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1D2D44;
+  cursor: pointer;
+}
+
+.auth-check input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #E63946;
+}
+
+.auth-check a {
+  color: #1D2D44;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .auth-terms {
   margin: 0;
   font-size: 12px;

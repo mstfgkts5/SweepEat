@@ -4,6 +4,7 @@ import {
   appleEnabled,
   authErrorText,
   googleEnabled,
+  KVKK_URL,
   sendPasswordReset,
   signInWithApple,
   signInWithEmail,
@@ -62,7 +63,12 @@ const TEXT = {
     pwShort: "Şifre en az 8 karakter olmalı.",
     gift: "İlk 100 yeni hesaba 1 ay Kaydırak Plus hediye. Kart gerekmez, süre bitince kendiliğinden kapanır.",
     invite: "Davet kodu (varsa)",
-    terms: "Hesap oluşturarak; adın, e-postan ve uygulama ayarlarının hesabında saklanmasını kabul edersin. Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin."
+    terms: "Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin.",
+    noticeBefore: "",
+    noticeLink: "KVKK Aydınlatma Metni",
+    noticeAfter: "'ni okudum.",
+    abroad: "Hesap bilgilerimin (ad, e-posta, ayarlar) yurt dışındaki sunucularda (Supabase, Almanya; Apple; Google) işlenmesine açık rıza veriyorum.",
+    consentMissing: "Hesap açmak için iki kutuyu da işaretle. İstemezsen uygulamayı hesapsız kullanabilirsin."
   },
   en: {
     signinTitle: "Welcome back",
@@ -99,7 +105,12 @@ const TEXT = {
     pwShort: "The password needs at least 8 characters.",
     gift: "The first 100 new accounts get 1 month of Kaydırak Plus free. No card needed; it ends by itself.",
     invite: "Invite code (if you have one)",
-    terms: "By creating an account you agree that your name, e-mail and app settings are stored with your account. Delete it any time in Profile > Delete account."
+    terms: "Delete your account any time in Profile > Delete account.",
+    noticeBefore: "I have read the ",
+    noticeLink: "privacy notice (KVKK)",
+    noticeAfter: ".",
+    abroad: "I explicitly consent to my account data (name, e-mail, settings) being processed on servers outside Türkiye (Supabase, Germany; Apple; Google).",
+    consentMissing: "Tick both boxes to create an account. You can also use the app without one."
   }
 };
 
@@ -129,6 +140,9 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [noticeOk, setNoticeOk] = useState(false);
+  const [abroadOk, setAbroadOk] = useState(false);
+  const consentOk = noticeOk && abroadOk;
 
   const switchMode = (m: AuthMode) => {
     setMode(m);
@@ -155,6 +169,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === "signup") {
+      if (!consentOk) return setError(t.consentMissing);
       if (!name.trim()) return setError(t.nameMissing);
       if (password.length < 8) return setError(t.pwShort);
       run(async () => {
@@ -187,6 +202,9 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
   const showPassword = mode !== "reset";
   const showGoogle = googleEnabled() && (mode === "signin" || mode === "signup");
   const showApple = appleEnabled() && (mode === "signin" || mode === "signup");
+  // Apple and Google create an account on first use, so they need the consent too.
+  const showConsent = mode === "signup" || showApple || showGoogle;
+  const social = (fn: () => Promise<void>) => () => (consentOk ? run(fn) : setError(t.consentMissing));
 
   return (
     <div className="auth-screen" role="dialog" aria-modal="true" aria-label={title}>
@@ -208,13 +226,30 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ language, initialMode = "signin
           </p>
         )}
 
+        {showConsent && (
+          <div className="auth-consent">
+            <label className="auth-check">
+              <input type="checkbox" checked={noticeOk} onChange={(e) => setNoticeOk(e.target.checked)} />
+              <span>
+                {t.noticeBefore}
+                <a href={KVKK_URL} target="_blank" rel="noopener noreferrer">{t.noticeLink}</a>
+                {t.noticeAfter}
+              </span>
+            </label>
+            <label className="auth-check">
+              <input type="checkbox" checked={abroadOk} onChange={(e) => setAbroadOk(e.target.checked)} />
+              <span>{t.abroad}</span>
+            </label>
+          </div>
+        )}
+
         {showApple && (
-          <button className="auth-apple" disabled={busy} onClick={() => run(signInWithApple)}>
+          <button className="auth-apple" disabled={busy} onClick={social(signInWithApple)}>
             <AppleMark /> {t.apple}
           </button>
         )}
         {showGoogle && (
-          <button className="auth-google" disabled={busy} onClick={() => run(signInWithGoogle)}>
+          <button className="auth-google" disabled={busy} onClick={social(signInWithGoogle)}>
             <GoogleMark /> {t.google}
           </button>
         )}

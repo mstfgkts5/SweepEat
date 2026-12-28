@@ -403,6 +403,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </span>
         <ChevronRight size={18} color="var(--text-light)" />
       </a>
+      <a className="setting-card guide-link" href={`${WEB_APP_URL}kvkk.html`} target="_blank" rel="noopener noreferrer">
+        <span className="setting-info">
+          <span className="setting-icon" style={{ color: "var(--text-secondary)", backgroundColor: "var(--bg-light, #EEF1F5)" }}>
+            <Shield size={18} />
+          </span>
+          <span className="setting-title">{language === "tr" ? "KVKK aydınlatma metni" : "Privacy notice (KVKK)"}</span>
+        </span>
+        <ChevronRight size={18} color="var(--text-light)" />
+      </a>
       {adChoices && (
         <button className="setting-card guide-link" onClick={() => void showAdPrivacyOptions()}>
           <span className="setting-info">

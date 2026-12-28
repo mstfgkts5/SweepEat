@@ -86,12 +86,32 @@ export const authErrorText = (err: unknown, language: "tr" | "en"): string => {
   return tr ? "Bir şeyler ters gitti. Tekrar dene." : "Something went wrong. Please try again.";
 };
 
+// ---------- KVKK consent ----------
+// Version of kvkk.html the user agreed to. Change it when the notice changes materially.
+export const KVKK_VERSION = "2026-12-28";
+export const KVKK_URL = `${WEB_APP_URL}kvkk.html`;
+
+// Kept with the account as proof that the notice was shown and explicit consent to the
+// transfer abroad (KVKK md. 9) was given, and when.
+export const consentRecord = (at: Date = new Date()) => ({
+  kvkk_version: KVKK_VERSION,
+  kvkk_notice_at: at.toISOString(),
+  abroad_consent_at: at.toISOString()
+});
+
+// Apple and Google sign-ins create the account on Supabase's side, so the consent the user
+// ticked before tapping the button is written right after. An existing record stays.
+const recordConsent = async (metadata: Record<string, unknown> | undefined, extra: Record<string, unknown> = {}) => {
+  const data = { ...(metadata?.abroad_consent_at ? {} : consentRecord()), ...extra };
+  if (Object.keys(data).length) await supabase.auth.updateUser({ data }).catch(() => undefined);
+};
+
 // ---------- sign in / up ----------
 export const signUpWithEmail = async (name: string, email: string, password: string) => {
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: { display_name: name.trim() }, emailRedirectTo: WEB_APP_URL }
+    options: { data: { display_name: name.trim(), ...consentRecord() }, emailRedirectTo: WEB_APP_URL }
   });
   if (error) throw error;
   // No session = the project asks for e-mail confirmation first.
@@ -135,8 +155,9 @@ export const signInWithGoogle = async () => {
   const res = await SocialLogin.login({ provider: "google", options: {} });
   const idToken = (res.result as { idToken?: string | null }).idToken;
   if (!idToken) throw new Error("google_no_token");
-  const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
   if (error) throw error;
+  await recordConsent(data.user?.user_metadata);
 };
 
 let appleReady: Promise<void> | null = null;
@@ -156,9 +177,7 @@ export const signInWithApple = async () => {
   // Apple shares the name only once and the ID token never holds it: keep it with the account.
   const name = appleDisplayName(result.profile);
   const m = data.user?.user_metadata ?? {};
-  if (name && !(m.display_name || m.full_name || m.name)) {
-    await supabase.auth.updateUser({ data: { display_name: name } }).catch(() => undefined);
-  }
+  await recordConsent(m, name && !(m.display_name || m.full_name || m.name) ? { display_name: name } : {});
 };
 
 export const signOut = async () => {
