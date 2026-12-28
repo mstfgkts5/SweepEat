@@ -61,7 +61,21 @@ const isIos = (): boolean => Capacitor.getPlatform() === "ios";
 // and no Plus screen, trial, gift or invite offers. Set to true in the release that sends the
 // four Plus products to App Store review.
 export const IOS_STORE_OPEN = false;
-export const plusFree = (): boolean => isIos() && !IOS_STORE_OPEN;
+
+// Everyone who opens the iPhone app while it is free is marked as an early user on this
+// phone, and keeps Plus for free for good once sales start (promised in the store text).
+// Kept on the phone only: deleting the app drops it.
+export const IOS_EARLY_KEY = "kaydirak_ios_early_v1";
+const isEarlyIosUser = (): boolean => {
+  try {
+    if (!IOS_STORE_OPEN) localStorage.setItem(IOS_EARLY_KEY, "1");
+    return localStorage.getItem(IOS_EARLY_KEY) === "1";
+  } catch {
+    return !IOS_STORE_OPEN;
+  }
+};
+// isEarlyIosUser runs first on purpose: while sales are off it is what writes the mark.
+export const plusFree = (): boolean => isIos() && isEarlyIosUser();
 // The store code itself works on both phones (kept tested on iPhone while sales are off);
 // plusSupported is what the screens use to offer Plus at all.
 export const hasStore = (): boolean => Capacitor.getPlatform() === "android" || isIos();
