@@ -52,7 +52,7 @@ jobs:
 
       - name: Web part and native sync
         run: |
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm test
           npm run build
           npx cap sync ios
@@ -69,6 +69,9 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
 
+      # The archive is left unsigned: automatic signing would sign it for development,
+      # which needs a registered iPhone. The export below signs it for the App Store
+      # (Xcode makes the distribution certificate and profile with the API key).
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -86,9 +89,21 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
           test -d "$RUNNER_TEMP/Kaydirak.xcarchive" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
+          # An unsigned app carries no entitlements, and the export keeps only what the app
+          # already has. Give it a throwaway (ad-hoc) signature that holds them; the export
+          # then replaces it with the real App Store signature.
+          APP="$RUNNER_TEMP/Kaydirak.xcarchive/Products/Applications/App.app"
+          # Only frameworks that have no signature yet: vendor frameworks (Google) keep
+          # their own signature, which Apple checks on upload.
+          for FW in "$APP"/Frameworks/*.framework; do
+            codesign -v "$FW" 2>/dev/null || codesign --force --sign - "$FW"
+          done
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | grep -q "com.apple.developer.applesignin"
 
       - name: Upload to App Store Connect
         env:
@@ -101,7 +116,7 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -117,6 +132,19 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa)
+          # Make sure the signed app still has its entitlements (Sign in with Apple).
+          rm -rf "$RUNNER_TEMP/check" && mkdir "$RUNNER_TEMP/check"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/check"
+          codesign -d --entitlements - "$RUNNER_TEMP"/check/Payload/*.app 2>/dev/null | tee "$RUNNER_TEMP/entitlements.log"
+          grep -q "com.apple.developer.applesignin" "$RUNNER_TEMP/entitlements.log" \
+            || { echo "::error::Signed app lost the Sign in with Apple entitlement"; exit 1; }
+          # altool can exit 0 even when the upload is refused, so read what it says.
+          API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys" xcrun altool --upload-app -t ios -f "$IPA" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          if grep -qE "UPLOAD FAILED|ERROR:" "$RUNNER_TEMP/upload.log"; then
+            echo "::error::App Store Connect refused the upload (see above)"; exit 1
+          fi
           echo "Uploaded build $BUILD_NUMBER. It shows up in App Store Connect > TestFlight in 15-30 minutes."
 
       - name: Archive log on failure
