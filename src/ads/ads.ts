@@ -16,6 +16,7 @@
 // device in AdMob (Settings > Test devices) before trying the app.
 // ==========================================
 import { Capacitor } from "@capacitor/core";
+import { plusFree } from "../plus/plus";
 
 // One ad card after every this many swiped dishes.
 export const AD_EVERY = 8;
@@ -30,7 +31,9 @@ export const AD_FEED_ID = "kaydirak-swipe";
 export const nativeAdUnitId = (): string =>
   Capacitor.getPlatform() === "ios" ? NATIVE_AD_UNIT_ID_IOS : NATIVE_AD_UNIT_ID_ANDROID;
 
-export const adsSupported = (): boolean => Capacitor.isNativePlatform();
+// Not on an iPhone that has Plus for free: that build has no ads and no tracking text in
+// Info.plist, and asking Apple's tracking question without that text would close the app.
+export const adsSupported = (): boolean => Capacitor.isNativePlatform() && !plusFree();
 
 // Is an ad card due? `swipesSinceAd` = dishes swiped since the last ad card (or app start).
 // Pure, so it can be unit tested.
