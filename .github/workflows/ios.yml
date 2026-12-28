@@ -69,6 +69,9 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
 
+      # The archive is left unsigned: automatic signing would sign it for development,
+      # which needs a registered iPhone. The export below signs it for the App Store
+      # (Xcode makes the distribution certificate and profile with the API key).
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -86,6 +89,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
           test -d "$RUNNER_TEMP/Kaydirak.xcarchive" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
@@ -101,7 +105,7 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -117,6 +121,15 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa)
+          # Make sure the signed app still has its entitlements (Sign in with Apple).
+          rm -rf "$RUNNER_TEMP/check" && mkdir "$RUNNER_TEMP/check"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/check"
+          codesign -d --entitlements - "$RUNNER_TEMP"/check/Payload/*.app 2>/dev/null | tee "$RUNNER_TEMP/entitlements.log"
+          grep -q "com.apple.developer.applesignin" "$RUNNER_TEMP/entitlements.log" \
+            || { echo "::error::Signed app lost the Sign in with Apple entitlement"; exit 1; }
+          API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys" xcrun altool --upload-app -t ios -f "$IPA" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
           echo "Uploaded build $BUILD_NUMBER. It shows up in App Store Connect > TestFlight in 15-30 minutes."
 
       - name: Archive log on failure
