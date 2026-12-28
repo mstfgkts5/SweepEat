@@ -61,9 +61,8 @@
 	     Google's sample ID below shows test ads only: replace it before sending the app to Apple. -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
-	<!-- App Tracking Transparency question, asked once before ads start (src/ads/ads.ts). -->
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Bu izin, Kaydırak'ta sana daha ilgili reklamlar gösterilmesi için kullanılır. İzin vermezsen de reklamlar yine görünür, yalnızca sana göre seçilmez.</string>
+	<!-- No NSUserTrackingUsageDescription while the iPhone app has no ads (IOS_STORE_OPEN = false in
+	     src/plus/plus.ts). Put it back with the ads: AdMob asks Apple's tracking question with it. -->
 	<!-- Location: the province and the closest restaurants (src/data/location.ts). -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Bulunduğun ili ve sana en yakın restoranları göstermek için konumun kullanılır. Konumun saklanmaz ve kimseyle paylaşılmaz.</string>

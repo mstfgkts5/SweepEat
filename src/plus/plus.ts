@@ -59,7 +59,8 @@ const isIos = (): boolean => Capacitor.getPlatform() === "ios";
 // iPhone sales are off until the App Store's Paid Apps agreement (bank and tax details) is
 // active. Until then every Plus feature is free on iPhone: no ads, undo and Group Table open,
 // and no Plus screen, trial, gift or invite offers. Set to true in the release that sends the
-// four Plus products to App Store review.
+// four Plus products to App Store review, and put NSUserTrackingUsageDescription back in
+// ios/App/App/Info.plist (ads come back for users who are not early iPhone users).
 export const IOS_STORE_OPEN = false;
 
 // Everyone who opens the iPhone app while it is free is marked as an early user on this
