@@ -200,14 +200,14 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Likes in this session. The one-time account offer waits for the first few likes, so a
-  // new user tries the app before being asked to sign up (it used to open on the first screen).
+  // Likes in this session. The one-time account offer used to wait for the first few likes;
+  // since December 2026 it opens first, right after the splash (the guest button skips it).
   const [sessionLikes, setSessionLikes] = useState(0);
   // Measurement: one "open" per app start, with days since the first open (return rate).
   useEffect(() => {
     logEvent("open", { d: daysSinceFirstOpen() });
   }, []);
-  const SIGNUP_OFFER_AFTER_LIKES = 3;
+  const SIGNUP_OFFER_AFTER_LIKES = 0;
   useEffect(() => {
     if (sessionLikes < SIGNUP_OFFER_AFTER_LIKES) return;
     if (showSplash || showGroup || !authChecked || authUser || isAuthPromptDone()) return;
