@@ -50,6 +50,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // env(safe-area-inset-top), so the top bar sat under the clock and battery.
 class KaydirakViewController: CAPBridgeViewController {
     private var sharedInsets: UIEdgeInsets?
+    private var loadingObservation: NSKeyValueObservation?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // The first layout comes before the app's page has loaded, so what was sent then was
+        // lost. Send the sizes again every time a page finishes loading.
+        loadingObservation = webView?.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
+            guard !webView.isLoading else { return }
+            DispatchQueue.main.async {
+                self?.sharedInsets = nil
+                self?.shareSafeArea()
+            }
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        sharedInsets = nil
+        shareSafeArea()
+    }
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
@@ -75,10 +95,9 @@ class KaydirakViewController: CAPBridgeViewController {
           s.setProperty('--safe-area-inset-right', '\(insets.right)px');
         })();
         """
-        // For pages loaded later (the newest script runs last, so its values win) ...
-        webView.configuration.userContentController.addUserScript(
-            WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        // ... and for the page that is open now.
-        webView.evaluateJavaScript(script, completionHandler: nil)
+        // Only counted as sent once the page took it; otherwise the next layout or load tries again.
+        webView.evaluateJavaScript(script) { [weak self] _, error in
+            if error != nil { self?.sharedInsets = nil }
+        }
     }
 }

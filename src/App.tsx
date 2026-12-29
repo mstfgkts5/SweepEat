@@ -694,7 +694,7 @@ export default function App() {
     <>
       <div className="page-bg-decor" />
 
-      <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#F8F9FA' }}>
+      <div className="app-root">
         
         {showSplash && (
           <SplashIntro
