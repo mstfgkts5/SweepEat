@@ -93,7 +93,7 @@ Chosen by hand so that each photo shows exactly the dish named in the app; resiz
 | `patates-kizartmasi.jpg` | [File:Truffle oil french fries (33024792848).jpg](https://commons.wikimedia.org/wiki/File:Truffle_oil_french_fries_(33024792848).jpg) | Tony Webster from Minneapolis, Minnesota, United States | CC BY-SA 2.0 |
 | `patatesli-gozleme.jpg` | [File:Gözleme.JPG](https://commons.wikimedia.org/wiki/File:G%C3%B6zleme.JPG) | Maderibeyza | CC BY-SA 3.0 |
 | `pilav-ustu-doner.jpg` | [File:Pilav üstü döner.jpg](https://commons.wikimedia.org/wiki/File:Pilav_%C3%BCst%C3%BC_d%C3%B6ner.jpg) | E4024 | CC BY-SA 4.0 |
-| `pizza.jpg` | [File:Pizza 2023.jpg](https://commons.wikimedia.org/wiki/File:Pizza_2023.jpg) | Yakshitha | CC BY-SA 4.0 |
+| `pizza.jpg` | [File:Makhloot (Mixed) Pizza.jpg](https://commons.wikimedia.org/wiki/File:Makhloot_(Mixed)_Pizza.jpg) | Namita76 | CC BY-SA 4.0 (800 px genişliğe küçültüldü) |
 | `pogaca.jpg` | [File:Peynirli poğaça in Ankara.jpg](https://commons.wikimedia.org/wiki/File:Peynirli_po%C4%9Fa%C3%A7a_in_Ankara.jpg) | E4024 | CC BY-SA 4.0 |
 | `sahanda-yumurta.jpg` | [File:Two fried eggs.jpg](https://commons.wikimedia.org/wiki/File:Two_fried_eggs.jpg) | Balise42 | CC BY-SA 4.0 |
 | `sebze-corbasi.jpg` | [File:Simple vegetable soup 2009.jpg](https://commons.wikimedia.org/wiki/File:Simple_vegetable_soup_2009.jpg) | Scott Teresi | CC BY-SA 2.0 |
