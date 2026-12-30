@@ -45,7 +45,6 @@ import {
   supabase,
   type User as AuthUser,
   displayNameOf,
-  isAuthPromptDone,
   markAuthPromptDone,
   loadRemoteState,
   saveRemoteState,
@@ -208,9 +207,15 @@ export default function App() {
     logEvent("open", { d: daysSinceFirstOpen() });
   }, []);
   const SIGNUP_OFFER_AFTER_LIKES = 0;
+  // Shown on every app start while signed out (December 2026; before, only once per phone).
+  // "Continue as guest" closes it until the app is opened again.
+  const signupOfferShown = useRef(false);
   useEffect(() => {
     if (sessionLikes < SIGNUP_OFFER_AFTER_LIKES) return;
-    if (showSplash || showGroup || !authChecked || authUser || isAuthPromptDone()) return;
+    // Signed in at start: signing out later in this run does not bring it up.
+    if (authUser) signupOfferShown.current = true;
+    if (showSplash || showGroup || !authChecked || authUser || signupOfferShown.current) return;
+    signupOfferShown.current = true;
     setAuthScreen((cur) => cur ?? { mode: "signup", firstRun: true });
   }, [sessionLikes, showSplash, showGroup, authChecked, authUser]);
   // The guide waits only while the account offer is on screen, so the two never overlap.
