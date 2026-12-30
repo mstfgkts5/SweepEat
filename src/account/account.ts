@@ -70,11 +70,15 @@ export const authErrorText = (err: unknown, language: "tr" | "en"): string => {
   const msg = (e.message ?? "").toLowerCase();
   const tr = language === "tr";
   if (code === "invalid_credentials" || msg.includes("invalid login"))
-    return tr ? "E-posta ya da şifre hatalı." : "Wrong e-mail or password.";
+    return tr
+      ? "E-posta ya da şifre hatalı. Hesabını Apple ile açtıysan şifren yoktur: \"Apple ile devam et\"e dokun ya da \"Şifremi unuttum\" ile şifre belirle."
+      : "Wrong e-mail or password. If you created your account with Apple it has no password: tap \"Continue with Apple\", or use \"Forgot password\" to set one.";
   if (code === "email_not_confirmed" || msg.includes("not confirmed"))
     return tr ? "Önce e-postana gelen onay bağlantısına tıkla." : "Open the confirmation link we e-mailed you first.";
   if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered"))
-    return tr ? "Bu e-postayla zaten bir hesap var. Giriş yapmayı dene." : "An account with this e-mail already exists. Try signing in.";
+    return tr
+      ? "Bu e-postayla zaten bir hesap var. Giriş yap; şifreni hatırlamıyorsan ya da hesabı Apple ile açtıysan \"Şifremi unuttum\"a dokun."
+      : "An account with this e-mail already exists. Sign in; if you forgot the password or created it with Apple, tap \"Forgot password\".";
   if (code === "weak_password" || msg.includes("password should"))
     return tr ? "Şifre en az 8 karakter olmalı." : "The password needs at least 8 characters.";
   if (code === "validation_failed" || msg.includes("invalid email") || code === "email_address_invalid")
@@ -114,6 +118,10 @@ export const signUpWithEmail = async (name: string, email: string, password: str
     options: { data: { display_name: name.trim(), ...consentRecord() }, emailRedirectTo: WEB_APP_URL }
   });
   if (error) throw error;
+  // Supabase answers a sign-up for an e-mail that already has an account with a look-alike
+  // success and sends no mail (so nobody can probe which e-mails are registered); the only
+  // sign is a user without identities. Say so instead of "we sent you a link" (December 2026).
+  if (data.user && data.user.identities?.length === 0) throw Object.assign(new Error("already registered"), { code: "user_already_exists" });
   // No session = the project asks for e-mail confirmation first.
   return { needsConfirmation: !data.session };
 };
