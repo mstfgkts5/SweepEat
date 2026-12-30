@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { App as CapApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import { listenForEdgeSwipe } from "./nav/edgeSwipe";
 import { initialsOf } from "./account/initials";
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Gift, Compass, Heart, User, MapPin, Zap } from "lucide-react";
@@ -172,6 +174,15 @@ export default function App() {
   const [authScreen, setAuthScreen] = useState<{ mode: AuthMode; firstRun: boolean } | null>(() =>
     openedFromRecoveryLink ? { mode: "newPassword", firstRun: false } : recoveryLinkExpired ? { mode: "reset", firstRun: false } : null
   );
+  const authScreenRef = useRef(authScreen);
+  authScreenRef.current = authScreen;
+  const [profileTopAt, setProfileTopAt] = useState(0);
+  useEffect(() => {
+    if (!profileTopAt) return;
+    setActiveTab("profile");
+    // The profile list keeps its scroll while the tab stays open; go back to the top.
+    requestAnimationFrame(() => document.querySelector(".profile-screen")?.scrollTo({ top: 0, behavior: "smooth" }));
+  }, [profileTopAt]);
   // The account whose saved settings have been loaded; only then are changes written back.
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
 
@@ -193,6 +204,11 @@ export default function App() {
         setDaysWaiting(0);
       } else if (event === "SIGNED_IN") {
         markAuthPromptDone();
+        // Signed in from the account screen (password or Apple): open Profile at its top, the
+        // modes, so the new account shows what it unlocked (December 2026). A sign-in the app
+        // restores by itself has no account screen open and changes nothing.
+        const open = authScreenRef.current;
+        if (open && open.mode !== "newPassword") setProfileTopAt(Date.now());
         setAuthScreen((cur) => (cur && cur.mode !== "newPassword" ? null : cur));
       }
     });
@@ -685,9 +701,15 @@ export default function App() {
         return;
       }
       if (activeTab !== "explore") return setActiveTab("explore");
-      void CapApp.minimizeApp();
+      // iPhone has no "leave the app" back; only Android's button minimizes.
+      if (Capacitor.getPlatform() === "android") void CapApp.minimizeApp();
     };
   });
+  // iPhone: swiping in from the left edge does the same as Android's back (December 2026).
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "ios") return;
+    return listenForEdgeSwipe(() => goBackRef.current());
+  }, []);
   useEffect(() => {
     const handle = CapApp.addListener("backButton", () => goBackRef.current());
     return () => {
