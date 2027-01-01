@@ -15,7 +15,13 @@ export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_w26X1GU8LBzdO1CESHCToA_E
 
 // Google Cloud > APIs & Services > Credentials > OAuth client "Web application"
 // (ends with .apps.googleusercontent.com). Empty = the Google button is hidden.
-export const GOOGLE_WEB_CLIENT_ID = "";
+export const GOOGLE_WEB_CLIENT_ID: string = "1087925217493-fro000gqhjd9m30t9cfor2jhmug1b2np.apps.googleusercontent.com";
+// Same page, OAuth client "iOS" for bundle ID com.mustafagoktas.sweepeat. iPhone only; its
+// reversed form (com.googleusercontent.apps.…) must also be a URL scheme in ios/App/App/Info.plist.
+export const GOOGLE_IOS_CLIENT_ID: string = "1087925217493-njtr8prhknck2u1qhtci0lmsu3oh7n41.apps.googleusercontent.com";
+// Web sign-in goes through Supabase's Google page, which needs the web client's secret in
+// Supabase > Authentication > Providers > Google. Turn on once that secret is saved there.
+export const GOOGLE_ON_WEB: boolean = false;
 
 // Where e-mail links (confirm address, reset password) and web Google sign-in return to.
 export const WEB_APP_URL = "https://mstfgkts5.github.io/SweepEat/";
@@ -40,7 +46,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 
 export type { Session, User };
 
-export const googleEnabled = (): boolean => GOOGLE_WEB_CLIENT_ID !== "";
+export const googleEnabled = (): boolean =>
+  GOOGLE_WEB_CLIENT_ID !== "" &&
+  (Capacitor.isNativePlatform() ? Capacitor.getPlatform() !== "ios" || GOOGLE_IOS_CLIENT_ID !== "" : GOOGLE_ON_WEB);
 
 // Sign in with Apple, iPhone app only. Apple requires it next to Google sign-in (App Review
 // Guideline 4.8). Supabase > Authentication > Providers > Apple must be on, with the app's
@@ -155,15 +163,25 @@ export const signInWithGoogle = async () => {
   if (!googleReady) {
     // Only Google's ID token is needed (Supabase checks it), so skip the extra access-token step.
     googleReady = SocialLogin.initialize({
-      google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: "online", skipAuthOnlyAuthorizationAfterSignIn: true }
+      google: {
+        webClientId: GOOGLE_WEB_CLIENT_ID,
+        iOSClientId: GOOGLE_IOS_CLIENT_ID,
+        iOSServerClientId: GOOGLE_WEB_CLIENT_ID,
+        mode: "online",
+        skipAuthOnlyAuthorizationAfterSignIn: true
+      }
     });
   }
   await googleReady;
+  // iPhone: Google's iOS sign-in always puts a nonce in the ID token, and Supabase only accepts
+  // it with the matching raw nonce, so send its hash to Google and the raw one to Supabase (as
+  // for Apple). The Android sign-in adds no nonce, so none is sent there.
+  const nonce = Capacitor.getPlatform() === "ios" ? crypto.randomUUID() : undefined;
   // No custom scopes: on the stock Capacitor activity Google rejects any scopes list (email and profile are included).
-  const res = await SocialLogin.login({ provider: "google", options: {} });
+  const res = await SocialLogin.login({ provider: "google", options: nonce ? { nonce: await sha256Hex(nonce) } : {} });
   const idToken = (res.result as { idToken?: string | null }).idToken;
   if (!idToken) throw new Error("google_no_token");
-  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken, ...(nonce ? { nonce } : {}) });
   if (error) throw error;
   await recordConsent(data.user?.user_metadata);
 };
