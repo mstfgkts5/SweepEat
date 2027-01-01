@@ -30,9 +30,9 @@ test("sign-in errors become short, actionable Turkish messages", async () => {
   assert.match(authErrorText(new Error("???"), "en"), /went wrong/);
 });
 
-test("the Google button stays hidden until a Google client ID is set", async () => {
-  const { googleEnabled, GOOGLE_WEB_CLIENT_ID } = await load();
-  assert.equal(googleEnabled(), GOOGLE_WEB_CLIENT_ID !== "");
+test("on the web the Google button waits for the web switch (the client secret in Supabase)", async () => {
+  const { googleEnabled, GOOGLE_WEB_CLIENT_ID, GOOGLE_ON_WEB } = await load();
+  assert.equal(googleEnabled(), GOOGLE_WEB_CLIENT_ID !== "" && GOOGLE_ON_WEB);
 });
 
 test("Apple's name is kept only when Apple shares it", async () => {

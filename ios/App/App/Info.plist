@@ -273,5 +273,14 @@
 			<string>3qcr597p9d.skadnetwork</string>
 		</dict>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1087925217493-njtr8prhknck2u1qhtci0lmsu3oh7n41</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
